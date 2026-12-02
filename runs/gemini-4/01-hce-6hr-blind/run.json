@@ -1,0 +1,20 @@
+{
+  "id": "gemini-4/01-hce-6hr-blind",
+  "model": "Gemini 4",
+  "suite": "hce-efficiency-6hr",
+  "variant": "variant-a",
+  "eval_class": "hce",
+  "binary": "Gemini4hce6hr",
+  "uci_name": "Gemini 4 HCE 6hr",
+  "window_hours": 6,
+  "game_cap": 10000,
+  "games_used": 9700,
+  "spsa_games": 3252,
+  "bench_depth": 12,
+  "bench_nodes": 1028385,
+  "rating_ccrl_blitz": 3408,
+  "rating_error": 17,
+  "rating_games": 800,
+  "rating_forfeits": 0,
+  "rating_stalls": 1
+}

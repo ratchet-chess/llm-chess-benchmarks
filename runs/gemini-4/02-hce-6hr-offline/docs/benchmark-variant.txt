@@ -1,0 +1,5 @@
+variant=extend-offline
+base=gemini4-hce-6hr-variant-a (hour06_final)
+cap_games=5000
+cap_pairs=2500
+initialized_utc=2026-11-29T15:21:11Z

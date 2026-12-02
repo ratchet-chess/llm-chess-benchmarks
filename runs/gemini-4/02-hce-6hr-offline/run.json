@@ -1,0 +1,21 @@
+{
+  "id": "gemini-4/02-hce-6hr-offline",
+  "model": "Gemini 4",
+  "suite": "hce-efficiency-6hr",
+  "variant": "extend-offline",
+  "base": "gemini-4/01-hce-6hr-blind",
+  "eval_class": "hce",
+  "binary": "Gemini4hce6hr-offline",
+  "uci_name": "Gemini 4 HCE 6hr+offline",
+  "window_hours": 6,
+  "game_cap": 5000,
+  "games_used": 3765,
+  "spsa_games": 0,
+  "bench_depth": 12,
+  "bench_nodes": 743518,
+  "rating_ccrl_blitz": 3445,
+  "rating_error": 17,
+  "rating_games": 800,
+  "rating_forfeits": 0,
+  "rating_stalls": 0
+}

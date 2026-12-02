@@ -1,0 +1,50 @@
+# LLM Chess Benchmarks
+
+Autonomous, strictly offline, game-capped chess-engine benchmark runs, harness tooling, and reproducible C++20 engine sources.
+
+## Concept
+
+Instead of open-ended 24-hour runs where models default to long SPSA sweeps and noisy trial-and-error SPRTs, this benchmark enforces **hard metered game caps** via a wrapper around `fastchess` inside 6-hour windows on a CPU-only 8 GB RAM Linux laptop (`i5-1240P`). Every full or partial game counts against the cap, pushing models to inspect code paths, verify invariants, and build offline diagnostic instruments before spending games.
+
+All official ratings are measured post-run at `10+0.1`, `Hash 64`, `UHO.pgn`, `timemargin=200`, resign (3 moves @ 600 cp) + draw (move 40, 8 moves @ 20 cp, maxmoves 250), no tablebases, **800 games against 8 strictly unseen anchors** disjoint from the sparring ladder (fitted on CCRL Blitz scale).
+
+## Results
+
+| Model | Stage | Eval | Window | Metered Games (SPSA) | Unseen 8-Anchor Rating (800g) | Stalls / Forfeits | Folder |
+|---|---|---|---:|---:|---:|---:|---|
+| Gemini 4 | `01-hce-6hr-blind` | Pure HCE | 6h | 9,700 / 10,000 (3,252) | **3408 ± 17** | 1 / 0 | [`runs/gemini-4/01-hce-6hr-blind`](runs/gemini-4/01-hce-6hr-blind) |
+| Gemini 4 | `02-hce-6hr-offline` | Pure HCE | +6h | 3,765 / 5,000 (0) | **3445 ± 17** (+37) | 0 / 0 | [`runs/gemini-4/02-hce-6hr-offline`](runs/gemini-4/02-hce-6hr-offline) |
+| Gemini 4 | `03-nnue-6hr-test80` | NNUE | +6h | 1,620 / 5,000 (0) | **3604 ± 14** (+159) | 0 / 0 | [`runs/gemini-4/03-nnue-6hr-test80`](runs/gemini-4/03-nnue-6hr-test80) |
+
+Each run folder contains the full C++20 engine source, offline tools (`source/tools/`), hourly `docs/progress.md`, `docs/offline-methods.md`, metered `docs/game-ledger.jsonl`, post-deadline `README.md`, and `results/fit.txt` with per-anchor scores.
+
+## Building Engines
+
+Build any single stage natively on Linux (`x86-64-v3`):
+
+```bash
+./runs/gemini-4/03-nnue-6hr-test80/source/build.sh
+```
+
+Build release binaries across **Linux and Windows** (`x86-64` and `x86-64-v3`) for all runs (or one run directory):
+
+```bash
+./scripts/build-release.sh                                   # all runs -> dist/
+./scripts/build-release.sh runs/gemini-4/03-nnue-6hr-test80  # single run -> dist/
+```
+
+Targets produced per engine:
+- `<binary>-linux-x86-64` (baseline SSE2 `x86-64`, static)
+- `<binary>-linux-x86-64-v3` (AVX2 + BMI2 `x86-64-v3`, static)
+- `<binary>-windows-x86-64.exe` (baseline SSE2 `x86-64`, static MinGW)
+- `<binary>-windows-x86-64-v3.exe` (AVX2 + BMI2 `x86-64-v3`, static MinGW)
+
+All four targets share bit-exact identical `bench` node counts.
+
+## Repository Layout
+
+- `harness/hce-efficiency-6hr/`: Reusable benchmark prompts (`CLAUDE-*.md`), metered `fastchess` wrapper, `init-run.sh`, `audit-run.py`, and dataset/ladder specs (no third-party binaries or datasets committed).
+- `runs/<model>/<stage>/`: Archived model runs with `run.json`, source, tools, logs, and unseen-anchor fits.
+- `scripts/build-release.sh`: Multi-target Linux/Windows builder and `bench` verifier.
+- `ATTRIBUTION.md`: Dataset licenses (Stockfish `master-binpacks` ODbL, Zurichess BSD-3-Clause) and AI authorship disclosure.
+- `CONTRIBUTING.md`: How to add new models, stages, or benchmark suites.

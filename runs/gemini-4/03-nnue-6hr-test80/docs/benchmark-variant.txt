@@ -1,0 +1,5 @@
+variant=extend-nnue
+game_cap=5000
+base_run=<artifacts>
+template=<artifacts>
+initialized_utc=2026-12-01T18:02:47Z

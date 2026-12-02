@@ -1,0 +1,9 @@
+Gemini4hce6hr-nnue: 3604 +/- 14 CCRL Blitz (95%, 800 games)
+  vs carp-3.0.1       3525  +38 =47 -15   61.5%  perf 3606
+  vs sirius-9.0       3529  +46 =41 -13   66.5%  perf 3648
+  vs willow-4.0       3531  +48 =37 -15   66.5%  perf 3650
+  vs stockfish-11     3563  +45 =33 -22   61.5%  perf 3644
+  vs altair-7.0.0     3579  +35 =42 -23   56.0%  perf 3621
+  vs seer-2.8.0       3639  +18 =50 -32   43.0%  perf 3590
+  vs starzix-6.0      3689  +6 =44 -50   28.0%  perf 3525
+  vs clover-9.1       3726  +7 =36 -57   25.0%  perf 3535

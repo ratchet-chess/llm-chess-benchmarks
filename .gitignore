@@ -1,0 +1,29 @@
+# Build outputs and release artifacts
+dist/
+build/
+*.o
+*.obj
+*.exe
+runs/*/*/final/
+runs/*/*/source/snapshots/
+runs/*/*/source/tools/bin/
+runs/*/*/source/tools/data/
+
+# Large external datasets and third-party binaries (not tracked in git)
+*.binpack
+*.bullet
+*.pgn
+*.pgn.zst
+*.epd
+!harness/*/resources/perft/perft.epd
+harness/*/resources/fastchess/fastchess.real
+harness/*/resources/engines/*
+!harness/*/resources/engines/*.md
+harness/*/resources/datasets/quiet-labeled.epd
+
+# OS / editor artifacts
+.DS_Store
+*.swp
+__pycache__/
+*.pyc
+.game-ledger.lock

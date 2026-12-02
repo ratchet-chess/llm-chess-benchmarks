@@ -1,0 +1,5 @@
+start_utc: 2026-12-01T19:02:49Z
+deadline_utc: 2026-12-02T01:02:49Z
+start_epoch: 1796151769
+deadline_epoch: 1796173369
+duration_seconds: 21600

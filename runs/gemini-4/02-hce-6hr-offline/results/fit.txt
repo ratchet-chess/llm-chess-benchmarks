@@ -1,0 +1,9 @@
+Gemini4hce6hr-offline: 3445 +/- 17 CCRL Blitz (95%, 800 games)
+  vs xiphos-0.6       3354  +45 =40 -15   65.0%  perf 3462
+  vs perseus-1.1      3397  +42 =40 -18   62.0%  perf 3482
+  vs ethereal-12.75   3424  +41 =33 -26   57.5%  perf 3477
+  vs blackcore-6.0    3438  +34 =32 -34   50.0%  perf 3438
+  vs marvin-6.3.0     3458  +23 =37 -40   41.5%  perf 3398
+  vs midnight-9       3476  +23 =38 -39   42.0%  perf 3420
+  vs carp-3.0.1       3525  +28 =31 -41   43.5%  perf 3480
+  vs sirius-9.0       3529  +14 =37 -49   32.5%  perf 3402

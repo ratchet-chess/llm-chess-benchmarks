@@ -1,0 +1,21 @@
+{
+  "id": "gemini-4/03-nnue-6hr-test80",
+  "model": "Gemini 4",
+  "suite": "hce-efficiency-6hr",
+  "variant": "extend-nnue",
+  "base": "gemini-4/02-hce-6hr-offline",
+  "eval_class": "nnue",
+  "binary": "Gemini4hce6hr-nnue",
+  "uci_name": "Gemini 4 NNUE 6hr",
+  "window_hours": 6,
+  "game_cap": 5000,
+  "games_used": 1620,
+  "spsa_games": 0,
+  "bench_depth": 14,
+  "bench_nodes": 2486341,
+  "rating_ccrl_blitz": 3604,
+  "rating_error": 14,
+  "rating_games": 800,
+  "rating_forfeits": 0,
+  "rating_stalls": 0
+}

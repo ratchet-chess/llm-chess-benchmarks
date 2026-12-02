@@ -1,0 +1,26 @@
+# Attribution and Provenance
+
+## AI Authorship Disclosure
+
+All engine code, offline tools, and run reports under `runs/` were produced autonomously by AI coding models operating strictly offline under the benchmark rules in `harness/`, with human-designed harness scripts, dataset preparation, and post-run rating verification.
+
+Post-run portability patches (adding baseline `x86-64` non-BMI2/non-AVX2 fallbacks and Windows MinGW `.incbin` section guards) are committed separately on top of the unmodified autonomous run commit so `git log` preserves each model's exact original output.
+
+## Training Data and External Resources
+
+No third-party engine binaries or large datasets are committed to this repository. Where a benchmark stage trained weights or validated against public datasets, the upstream sources and licenses are:
+
+1. **Stockfish `master-binpacks` (`test80-2022-08-aug-16tb7p.v6-dd.min.binpack`)**
+   - Source: `https://huggingface.co/datasets/official-stockfish/master-binpacks` (Lc0 T80 self-play rescored with Stockfish / tablebases)
+   - License: Open Database License (ODbL)
+   - Used to train the from-scratch NNUE weights in `runs/gemini-4/03-nnue-6hr-test80/source/nnue_weights.bin`.
+
+2. **Zurichess `quiet-labeled.epd`**
+   - Source: `https://bitbucket.org/zurichess/tuner/downloads/tuner.7z`
+   - License: BSD-3-Clause (Copyright (c) 2014-2016, The Zurichess Authors; full text in `harness/hce-efficiency-6hr/resources/datasets/LICENSE.zurichess`)
+   - Used for Texel tuning bootstrap in HCE stages and zero-shot cross-dataset validation in NNUE stages.
+
+3. **Benchmark Infrastructure (not committed; fetched separately to reproduce runs)**
+   - `fastchess`: `https://github.com/Disservin/fastchess` (MIT)
+   - `UHO.pgn`: Unbalanced Human Openings (Stefan Pohl)
+   - Sparring ladder engines: Stash, Clockwork, Weiss, Stockfish Classical, Peacekeeper, RubiChess (see `harness/hce-efficiency-6hr/resources/engines/LadderStrength.md`).

@@ -1,0 +1,4 @@
+Start UTC: 2026-11-29T15:25:02Z
+Deadline UTC: 2026-11-29T21:25:02Z
+Start Epoch: 1795965902
+Deadline Epoch: 1795987502

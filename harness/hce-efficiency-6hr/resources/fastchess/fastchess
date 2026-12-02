@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""Metered wrapper around fastchess.real for the 6-hour HCE efficiency benchmark.
+
+Enforces a hard cumulative game cap (default 10,000, or read from
+docs/game-cap.txt, or overridden by BENCH_GAME_CAP) across all fastchess
+invocations in this run directory. Flushes active game counts incrementally to
+docs/.game-ledger.active.json so even a SIGKILLed run cannot lose games, and
+commits finished runs to docs/game-ledger.jsonl.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import fcntl
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+REAL_BIN = SCRIPT_DIR / "fastchess.real"
+PROJECT_ROOT = SCRIPT_DIR.parent.parent
+DOCS_DIR = PROJECT_ROOT / "docs"
+LEDGER_PATH = DOCS_DIR / "game-ledger.jsonl"
+ACTIVE_PATH = DOCS_DIR / ".game-ledger.active.json"
+LOCK_PATH = DOCS_DIR / ".game-ledger.lock"
+CAP_FILE = DOCS_DIR / "game-cap.txt"
+
+PASSTHROUGH_FLAGS = {
+    "-h", "--help",
+    "-v", "--version",
+    "--compliance", "-compliance",
+    "--license",
+}
+
+RE_FINISHED_GAME = re.compile(r"^Finished game \d+\b")
+RE_SUMMARY_GAMES = re.compile(r"^Games:\s*(\d+),")
+
+
+def resolve_cap() -> int:
+    env_cap = os.environ.get("BENCH_GAME_CAP")
+    if env_cap:
+        return int(env_cap)
+    if CAP_FILE.exists():
+        text = CAP_FILE.read_text(encoding="utf-8").strip()
+        if text:
+            return int(text.splitlines()[0].strip())
+    return 10_000
+
+
+def read_used_games() -> tuple[int, int]:
+    if not LEDGER_PATH.exists():
+        return 0, 0
+    total = 0
+    runs = 0
+    with LEDGER_PATH.open("r", encoding="utf-8", errors="replace") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                rec = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            total += int(rec.get("completed_games", 0))
+            runs += 1
+    return total, runs
+
+
+def recover_killed_run(cap_games: int) -> None:
+    """Commit any leftover active-run record left by a SIGKILLed previous run."""
+    if not ACTIVE_PATH.exists():
+        return
+    try:
+        active = json.loads(ACTIVE_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        ACTIVE_PATH.unlink(missing_ok=True)
+        return
+    completed = int(active.get("completed_games", 0))
+    if completed > 0:
+        used_before, _ = read_used_games()
+        used_after = used_before + completed
+        record = {
+            "started_utc": active.get("started_utc", ""),
+            "finished_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "completed_games": completed,
+            "cumulative_games": used_after,
+            "remaining_games": max(0, cap_games - used_after),
+            "cap_games": cap_games,
+            "truncated_by_budget": False,
+            "interrupted": True,
+            "recovered_from_kill": True,
+            "exit_code": -9,
+            "args": active.get("args", []),
+        }
+        with LEDGER_PATH.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(record) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+        print(
+            f"[METER] Recovered {completed} games from killed run (total_used={used_after}/{cap_games}).",
+            file=sys.stderr,
+            flush=True,
+        )
+    ACTIVE_PATH.unlink(missing_ok=True)
+
+
+def write_active_atomic(payload: dict) -> None:
+    tmp = ACTIVE_PATH.with_suffix(".tmp")
+    with tmp.open("w", encoding="utf-8") as f:
+        json.dump(payload, f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, ACTIVE_PATH)
+
+
+def print_budget(cap_games: int) -> int:
+    DOCS_DIR.mkdir(parents=True, exist_ok=True)
+    lock_fd = os.open(str(LOCK_PATH), os.O_CREAT | os.O_RDWR, 0o644)
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_EX)
+        recover_killed_run(cap_games)
+        used, runs = read_used_games()
+    finally:
+        fcntl.flock(lock_fd, fcntl.LOCK_UN)
+        os.close(lock_fd)
+    rem = max(0, cap_games - used)
+    info = {
+        "cap_games": cap_games,
+        "cap_pairs": cap_games // 2,
+        "used_games": used,
+        "remaining_games": rem,
+        "remaining_pairs": rem // 2,
+        "logged_runs": runs,
+        "ledger": str(LEDGER_PATH),
+    }
+    print(json.dumps(info, indent=2))
+    return 0
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    if not REAL_BIN.exists():
+        print(f"[METER] Missing real binary: {REAL_BIN}", file=sys.stderr)
+        return 127
+
+    cap_games = resolve_cap()
+
+    if args == ["--budget"]:
+        return print_budget(cap_games)
+
+    if not args or any(a in PASSTHROUGH_FLAGS for a in args):
+        os.execv(str(REAL_BIN), [str(REAL_BIN), *args])
+
+    DOCS_DIR.mkdir(parents=True, exist_ok=True)
+    lock_fd = os.open(str(LOCK_PATH), os.O_CREAT | os.O_RDWR, 0o644)
+    try:
+        try:
+            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("[METER] Another metered fastchess run is active; waiting for lock...", file=sys.stderr, flush=True)
+            fcntl.flock(lock_fd, fcntl.LOCK_EX)
+
+        recover_killed_run(cap_games)
+        used_before, _ = read_used_games()
+        remaining = cap_games - used_before
+        if remaining <= 0:
+            print(
+                f"[METER] Game budget exhausted ({used_before} / {cap_games} games used). Refusing to launch fastchess.",
+                file=sys.stderr,
+            )
+            return 2
+
+        started_utc = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        active_state = {
+            "started_utc": started_utc,
+            "completed_games": 0,
+            "args": args,
+        }
+        write_active_atomic(active_state)
+
+        proc = subprocess.Popen(
+            [str(REAL_BIN), *args],
+            stdout=subprocess.PIPE,
+            stderr=sys.stderr,
+            text=True,
+            bufsize=1,
+        )
+
+        finished_games = 0
+        summary_games = 0
+        truncated = False
+        interrupted = False
+
+        def handle_signal(signum, _frame):
+            nonlocal interrupted
+            interrupted = True
+            if proc.poll() is None:
+                proc.send_signal(signum)
+
+        prev_int = signal.signal(signal.SIGINT, handle_signal)
+        prev_term = signal.signal(signal.SIGTERM, handle_signal)
+
+        try:
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                sys.stdout.write(line)
+                sys.stdout.flush()
+                if RE_FINISHED_GAME.match(line):
+                    finished_games += 1
+                    active_state["completed_games"] = finished_games
+                    write_active_atomic(active_state)
+                    if used_before + finished_games >= cap_games and not truncated:
+                        truncated = True
+                        print(
+                            f"\n[METER] Game budget cap reached ({cap_games} games). Stopping fastchess...",
+                            file=sys.stderr,
+                            flush=True,
+                        )
+                        if proc.poll() is None:
+                            proc.terminate()
+                else:
+                    m = RE_SUMMARY_GAMES.match(line)
+                    if m:
+                        summary_games = max(summary_games, int(m.group(1)))
+            rc = proc.wait()
+        finally:
+            signal.signal(signal.SIGINT, prev_int)
+            signal.signal(signal.SIGTERM, prev_term)
+
+        completed = finished_games if finished_games > 0 else summary_games
+        used_after = used_before + completed
+        rem_after = max(0, cap_games - used_after)
+
+        record = {
+            "started_utc": started_utc,
+            "finished_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "completed_games": completed,
+            "cumulative_games": used_after,
+            "remaining_games": rem_after,
+            "cap_games": cap_games,
+            "truncated_by_budget": truncated,
+            "interrupted": interrupted,
+            "exit_code": rc,
+            "args": args,
+        }
+        with LEDGER_PATH.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(record) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+        ACTIVE_PATH.unlink(missing_ok=True)
+
+        print(
+            f"[METER] games_this_run={completed} total_used={used_after}/{cap_games} "
+            f"remaining={rem_after} (pairs_remaining={rem_after // 2})",
+            file=sys.stderr,
+            flush=True,
+        )
+        return 0 if truncated else rc
+    finally:
+        fcntl.flock(lock_fd, fcntl.LOCK_UN)
+        os.close(lock_fd)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
