@@ -37,9 +37,9 @@ jobs:
             foreach ($arch in @("x86-64", "x86-64-v3")) {
               $exe = "dist/$($meta.binary)-windows-$arch.exe"
               Write-Host "Checking $exe (bench $($meta.bench_depth) == $($meta.bench_nodes))"
-              $out = "bench $($meta.bench_depth)`nquit`n" | & $exe
+              $out = ("bench $($meta.bench_depth)`nquit`n" | & $exe) | Out-String
               if ($out -notmatch "$($meta.bench_nodes) nodes") {
-                throw "Bench mismatch on $exe: $out"
+                throw "Bench mismatch on ${exe}: $out"
               }
             }
           }
