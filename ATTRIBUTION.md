@@ -1,5 +1,9 @@
 # Attribution and Provenance
 
+## Origin and Inspiration
+
+This benchmark suite is inspired by and adapted from Steve Maughan's [`chess-engine-benchmark`](https://github.com/stevemaughan/chess-engine-benchmark), which pioneered time-boxed, autonomous LLM chess-engine builds with local `fastchess` calibration and post-run rating verification. The harness here adapts that format to 6-hour windows with hard metered game caps, offline-first diagnostics, and unseen external anchor pools.
+
 ## AI Authorship Disclosure
 
 All engine code, offline tools, and run reports under `runs/` were produced autonomously by AI coding models operating strictly offline under the benchmark rules in `harness/`, with human-designed harness scripts, dataset preparation, and post-run rating verification.

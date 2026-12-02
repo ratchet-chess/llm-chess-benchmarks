@@ -4,6 +4,8 @@ Autonomous, strictly offline, game-capped chess-engine benchmark runs, harness t
 
 ## Concept
 
+Inspired by and adapted from Steve Maughan's [`chess-engine-benchmark`](https://github.com/stevemaughan/chess-engine-benchmark) (24-hour autonomous chess-engine builds).
+
 Instead of open-ended 24-hour runs where models default to long SPSA sweeps and noisy trial-and-error SPRTs, this benchmark enforces **hard metered game caps** via a wrapper around `fastchess` inside 6-hour windows on a CPU-only 8 GB RAM Linux laptop (`i5-1240P`). Every full or partial game counts against the cap, pushing models to inspect code paths, verify invariants, and build offline diagnostic instruments before spending games.
 
 All official ratings are measured post-run at `10+0.1`, `Hash 64`, `UHO.pgn`, `timemargin=200`, resign (3 moves @ 600 cp) + draw (move 40, 8 moves @ 20 cp, maxmoves 250), no tablebases, **800 games against 8 strictly unseen anchors** disjoint from the sparring ladder (fitted on CCRL Blitz scale).

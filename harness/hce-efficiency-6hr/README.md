@@ -1,6 +1,6 @@
 # 6-Hour HCE Efficiency Chess Benchmark (Template)
 
-This template sets up an autonomous, strictly offline C/C++ chess-engine run on the Linux laptop (`i5-1240P`, 4 P-cores + 8 E-cores, 8 GB RAM).
+This template adapts Steve Maughan's [`chess-engine-benchmark`](https://github.com/stevemaughan/chess-engine-benchmark) into an autonomous, strictly offline, game-capped C/C++ chess-engine run on the Linux laptop (`i5-1240P`, 4 P-cores + 8 E-cores, 8 GB RAM).
 
 > **Note:** Models replace this `README.md` after the 6-hour clock ends. Keep the template folder untouched and initialize each run into a fresh directory.
 
