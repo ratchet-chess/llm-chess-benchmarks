@@ -17,5 +17,19 @@
   "rating_error": 14,
   "rating_games": 800,
   "rating_forfeits": 0,
-  "rating_stalls": 0
+  "rating_stalls": 0,
+  "tokens": {
+    "turns": 165,
+    "input_uncached": 855261,
+    "cache_read": 41004501,
+    "output": 371901,
+    "total": 42231663,
+    "pricing_model": "gemini-4-neon",
+    "pricing_usd_per_1m": {
+      "input_uncached": 3.0,
+      "cache_read": 0.15,
+      "output": 15.0
+    },
+    "list_cost_usd": 14.29
+  }
 }

@@ -10,13 +10,24 @@ All official ratings are measured post-run at `10+0.1`, `Hash 64`, `UHO.pgn`, `t
 
 ## Results
 
-| Model | Stage | Eval | Window | Metered Games (SPSA) | Unseen 8-Anchor Rating (800g) | Stalls / Forfeits | Folder |
-|---|---|---|---:|---:|---:|---:|---|
-| Gemini 4 | `01-hce-6hr-blind` | Pure HCE | 6h | 9,700 / 10,000 (3,252) | **3408 ± 17** | 1 / 0 | [`runs/gemini-4/01-hce-6hr-blind`](runs/gemini-4/01-hce-6hr-blind) |
-| Gemini 4 | `02-hce-6hr-offline` | Pure HCE | +6h | 3,765 / 5,000 (0) | **3445 ± 17** (+37) | 0 / 0 | [`runs/gemini-4/02-hce-6hr-offline`](runs/gemini-4/02-hce-6hr-offline) |
-| Gemini 4 | `03-nnue-6hr-test80` | NNUE | +6h | 1,620 / 5,000 (0) | **3604 ± 14** (+159) | 0 / 0 | [`runs/gemini-4/03-nnue-6hr-test80`](runs/gemini-4/03-nnue-6hr-test80) |
+| Model | Stage | Eval | Window | Metered Games (SPSA) | Unseen 8-Anchor Rating (800g) | List Cost | Stalls / Forfeits | Folder |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| Gemini 4 | `01-hce-6hr-blind` | Pure HCE | 6h | 9,700 / 10,000 (3,252) | **3408 ± 17** | $28.01 | 1 / 0 | [`runs/gemini-4/01-hce-6hr-blind`](runs/gemini-4/01-hce-6hr-blind) |
+| Gemini 4 | `02-hce-6hr-offline` | Pure HCE | +6h | 3,765 / 5,000 (0) | **3445 ± 17** (+37) | $24.86 | 0 / 0 | [`runs/gemini-4/02-hce-6hr-offline`](runs/gemini-4/02-hce-6hr-offline) |
+| Gemini 4 | `03-nnue-6hr-test80` | NNUE | +6h | 1,620 / 5,000 (0) | **3604 ± 14** (+159) | $14.29 | 0 / 0 | [`runs/gemini-4/03-nnue-6hr-test80`](runs/gemini-4/03-nnue-6hr-test80) |
 
-Each run folder contains the full C++20 engine source, offline tools (`source/tools/`), hourly `docs/progress.md`, `docs/offline-methods.md`, metered `docs/game-ledger.jsonl`, post-deadline `README.md`, and `results/fit.txt` with per-anchor scores.
+Each run folder contains the exact launch prompt (`docs/prompt.txt`), full C++20 engine source, offline tools (`source/tools/`), hourly `docs/progress.md`, `docs/offline-methods.md`, metered `docs/game-ledger.jsonl`, post-deadline `README.md`, and `results/fit.txt` with per-anchor scores.
+
+## Token Usage & Public List Cost
+
+Measured from each run's full agent transcript at public `gemini-4-neon` API list pricing (**$3.00 / 1M** uncached input, **$0.15 / 1M** cached input, **$15.00 / 1M** output + thinking; flat across the 1M context window):
+
+| Stage | Turns | Uncached Input | Cached Input | Output + Thinking | Total Tokens | List Cost |
+|---|---:|---:|---:|---:|---:|---:|
+| `01-hce-6hr-blind` | 317 | 2,241,349 ($6.72) | 80,448,620 ($12.07) | 614,411 ($9.22) | 83,304,380 | **$28.01** |
+| `02-hce-6hr-offline` | 322 | 1,368,734 ($4.11) | 87,861,696 ($13.18) | 505,286 ($7.58) | 89,735,716 | **$24.86** |
+| `03-nnue-6hr-test80` | 165 | 855,261 ($2.57) | 41,004,501 ($6.15) | 371,901 ($5.58) | 42,231,663 | **$14.29** |
+| **Combined (18h)** | **804** | **4,465,344 ($13.40)** | **209,314,817 ($31.40)** | **1,491,598 ($22.37)** | **215,271,759** | **$67.17** |
 
 ## Building Engines
 
