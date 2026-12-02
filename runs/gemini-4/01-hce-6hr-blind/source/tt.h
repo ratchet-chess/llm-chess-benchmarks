@@ -6,6 +6,8 @@
 #include <algorithm>
 #ifdef __linux__
 #include <sys/mman.h>
+#elif defined(_WIN32)
+#include <malloc.h>
 #endif
 
 enum Bound : uint8_t {
@@ -49,9 +51,13 @@ public:
         size_t allocBytes = bucketCount * sizeof(TTBucket);
         void* ptr = nullptr;
         size_t align = (allocBytes >= 2ULL * 1024ULL * 1024ULL) ? (2ULL * 1024ULL * 1024ULL) : 64ULL;
+#ifdef _WIN32
+        ptr = _aligned_malloc(allocBytes, align);
+#else
         if (posix_memalign(&ptr, align, allocBytes) != 0 || !ptr) {
             ptr = std::malloc(allocBytes);
         }
+#endif
 #ifdef __linux__
 #ifdef MADV_HUGEPAGE
         if (ptr && allocBytes >= 2ULL * 1024ULL * 1024ULL) {
@@ -165,7 +171,11 @@ public:
 private:
     void freeTable() {
         if (table) {
+#ifdef _WIN32
+            _aligned_free(table);
+#else
             std::free(table);
+#endif
             table = nullptr;
             bucketCount = 0;
         }

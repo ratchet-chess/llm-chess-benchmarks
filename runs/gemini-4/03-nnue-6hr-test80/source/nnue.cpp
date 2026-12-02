@@ -1,12 +1,26 @@
 #include "nnue.h"
+#ifdef __AVX2__
 #include <immintrin.h>
+#endif
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <vector>
 
-// Embed quantized NNUE weights directly into .rodata (64-byte aligned, standalone binary)
+// Embed quantized NNUE weights directly into read-only data (64-byte aligned, standalone binary)
+#ifdef _WIN32
+__asm__(
+    ".section .rdata,\"dr\"\n"
+    ".balign 64\n"
+    ".globl g_nnueDataStart\n"
+    "g_nnueDataStart:\n"
+    ".incbin \"nnue_weights.bin\"\n"
+    ".globl g_nnueDataEnd\n"
+    "g_nnueDataEnd:\n"
+    ".text\n"
+);
+#else
 __asm__(
     ".section .rodata\n"
     ".balign 64\n"
@@ -17,6 +31,7 @@ __asm__(
     "g_nnueDataEnd:\n"
     ".previous\n"
 );
+#endif
 
 extern "C" {
     extern const uint8_t g_nnueDataStart[];
@@ -111,6 +126,7 @@ bool bindBuffer(const uint8_t* base, size_t sizeBytes) {
     }
 }
 
+#ifdef __AVX2__
 inline int32_t hsum_epi32(__m256i v) {
     __m128i lo = _mm256_castsi256_si128(v);
     __m128i hi = _mm256_extracti128_si256(v, 1);
@@ -119,6 +135,7 @@ inline int32_t hsum_epi32(__m256i v) {
     __m128i s1 = _mm_add_epi32(s2, _mm_shuffle_epi32(s2, _MM_SHUFFLE(2, 3, 0, 1)));
     return _mm_cvtsi128_si32(s1);
 }
+#endif
 
 inline void applyDelta(const Position& pos, Color persp,
                        const int16_t* src, int16_t* dst, const DirtyPiece& dp) {
@@ -138,6 +155,7 @@ inline void applyDelta(const Position& pos, Color persp,
     if (dp.nSub == 1 && dp.nAdd == 1) {
         const int16_t* s0 = featPtr(dp.subColor[0], dp.subPt[0], dp.subSq[0]);
         const int16_t* a0 = featPtr(dp.addColor[0], dp.addPt[0], dp.addSq[0]);
+#ifdef __AVX2__
         for (int i = 0; i < HL; i += 64) {
             __m256i v0 = _mm256_load_si256(reinterpret_cast<const __m256i*>(src + i + 0));
             __m256i v1 = _mm256_load_si256(reinterpret_cast<const __m256i*>(src + i + 16));
@@ -159,10 +177,14 @@ inline void applyDelta(const Position& pos, Color persp,
             _mm256_store_si256(reinterpret_cast<__m256i*>(dst + i + 32), v2);
             _mm256_store_si256(reinterpret_cast<__m256i*>(dst + i + 48), v3);
         }
+#else
+        for (int i = 0; i < HL; ++i) dst[i] = int16_t(src[i] - s0[i] + a0[i]);
+#endif
     } else if (dp.nSub == 2 && dp.nAdd == 1) {
         const int16_t* s0 = featPtr(dp.subColor[0], dp.subPt[0], dp.subSq[0]);
         const int16_t* s1 = featPtr(dp.subColor[1], dp.subPt[1], dp.subSq[1]);
         const int16_t* a0 = featPtr(dp.addColor[0], dp.addPt[0], dp.addSq[0]);
+#ifdef __AVX2__
         for (int i = 0; i < HL; i += 64) {
             __m256i v0 = _mm256_load_si256(reinterpret_cast<const __m256i*>(src + i + 0));
             __m256i v1 = _mm256_load_si256(reinterpret_cast<const __m256i*>(src + i + 16));
@@ -189,11 +211,15 @@ inline void applyDelta(const Position& pos, Color persp,
             _mm256_store_si256(reinterpret_cast<__m256i*>(dst + i + 32), v2);
             _mm256_store_si256(reinterpret_cast<__m256i*>(dst + i + 48), v3);
         }
+#else
+        for (int i = 0; i < HL; ++i) dst[i] = int16_t(src[i] - s0[i] - s1[i] + a0[i]);
+#endif
     } else if (dp.nSub == 2 && dp.nAdd == 2) {
         const int16_t* s0 = featPtr(dp.subColor[0], dp.subPt[0], dp.subSq[0]);
         const int16_t* s1 = featPtr(dp.subColor[1], dp.subPt[1], dp.subSq[1]);
         const int16_t* a0 = featPtr(dp.addColor[0], dp.addPt[0], dp.addSq[0]);
         const int16_t* a1 = featPtr(dp.addColor[1], dp.addPt[1], dp.addSq[1]);
+#ifdef __AVX2__
         for (int i = 0; i < HL; i += 64) {
             __m256i v0 = _mm256_load_si256(reinterpret_cast<const __m256i*>(src + i + 0));
             __m256i v1 = _mm256_load_si256(reinterpret_cast<const __m256i*>(src + i + 16));
@@ -225,6 +251,9 @@ inline void applyDelta(const Position& pos, Color persp,
             _mm256_store_si256(reinterpret_cast<__m256i*>(dst + i + 32), v2);
             _mm256_store_si256(reinterpret_cast<__m256i*>(dst + i + 48), v3);
         }
+#else
+        for (int i = 0; i < HL; ++i) dst[i] = int16_t(src[i] - s0[i] - s1[i] + a0[i] + a1[i]);
+#endif
     } else {
         std::memcpy(dst, src, HL * sizeof(int16_t));
     }
@@ -322,6 +351,7 @@ void Context::refreshViaFinny(const Position& pos, AccEntry* entry, Color persp)
         return;
     }
 
+#ifdef __AVX2__
     for (int i = 0; i < HL; i += 64) {
         __m256i v0 = _mm256_load_si256(reinterpret_cast<const __m256i*>(feAcc + i + 0));
         __m256i v1 = _mm256_load_si256(reinterpret_cast<const __m256i*>(feAcc + i + 16));
@@ -353,6 +383,17 @@ void Context::refreshViaFinny(const Position& pos, AccEntry* entry, Color persp)
         _mm256_store_si256(reinterpret_cast<__m256i*>(dstAcc + i + 32), v2);
         _mm256_store_si256(reinterpret_cast<__m256i*>(dstAcc + i + 48), v3);
     }
+#else
+    for (int k = 0; k < nSub; ++k) {
+        const int16_t* sp = subPtrs[k];
+        for (int i = 0; i < HL; ++i) feAcc[i] = int16_t(feAcc[i] - sp[i]);
+    }
+    for (int k = 0; k < nAdd; ++k) {
+        const int16_t* ap = addPtrs[k];
+        for (int i = 0; i < HL; ++i) feAcc[i] = int16_t(feAcc[i] + ap[i]);
+    }
+    std::memcpy(dstAcc, feAcc, HL * sizeof(int16_t));
+#endif
 
     fe.byColor[0] = pos.colorBB[0];
     fe.byColor[1] = pos.colorBB[1];
@@ -400,6 +441,7 @@ int evaluateAccRaw(const int16_t* accStm, const int16_t* accNstm, int pieceCount
     constexpr int QB = NNUEArch::QB;
 
     const int ob = NNUEFormat::outputBucket(NNUEArch::O_BUCKETS, pieceCount);
+#ifdef __AVX2__
     const __m256i zero = _mm256_setzero_si256();
     const __m256i qa   = _mm256_set1_epi16(QA);
 
@@ -591,6 +633,120 @@ int evaluateAccRaw(const int16_t* accStm, const int16_t* accNstm, int pieceCount
         int64_t num = (total + int64_t(g_net.l1Biases[ob]) * QA) * g_net.evalScale;
         return int(num / (int64_t(QA) * QA * QB));
     }
+#else
+    auto clampQA = [](int16_t x) -> int32_t {
+        if (x < 0) return 0;
+        if (x > QA) return QA;
+        return x;
+    };
+
+    if constexpr (NNUEArch::ACT_MODE == NNUEFormat::ACT_DEEP_RESIDUAL) {
+        constexpr int P  = HL / 2;
+        constexpr int H1 = 16;
+        constexpr int H2 = 32;
+
+        const int16_t* wSkipS = g_net.l1Weights + size_t(ob) * 2 * HL;
+        const int16_t* wSkipN = wSkipS + HL;
+
+        int64_t skipSum = 0;
+        uint8_t pwU8[HL];
+        for (int i = 0; i < P; ++i) {
+            int32_t uS = clampQA(accStm[i]);
+            int32_t vS = clampQA(accStm[P + i]);
+            skipSum += int64_t(uS * uS) * wSkipS[i] + int64_t(vS * vS) * wSkipS[P + i];
+            pwU8[i] = uint8_t((uS * vS) >> 8);
+
+            int32_t uN = clampQA(accNstm[i]);
+            int32_t vN = clampQA(accNstm[P + i]);
+            skipSum += int64_t(uN * uN) * wSkipN[i] + int64_t(vN * vN) * wSkipN[P + i];
+            pwU8[P + i] = uint8_t((uN * vN) >> 8);
+        }
+
+        const int8_t*  w1 = g_net.deepW1 + size_t(ob) * HL * H1;
+        const int32_t* b1 = g_net.deepB1 + size_t(ob) * H1;
+        int32_t z1[H1];
+        for (int j = 0; j < H1; ++j) z1[j] = b1[j];
+        for (int p = 0; p < HL / 4; ++p) {
+            uint8_t x0 = pwU8[p * 4 + 0];
+            uint8_t x1 = pwU8[p * 4 + 1];
+            uint8_t x2 = pwU8[p * 4 + 2];
+            uint8_t x3 = pwU8[p * 4 + 3];
+            if ((x0 | x1 | x2 | x3) == 0) continue;
+            const int8_t* wp = w1 + size_t(p) * H1 * 4;
+            for (int j = 0; j < H1; ++j) {
+                z1[j] += int32_t(x0) * wp[j * 4 + 0]
+                       + int32_t(x1) * wp[j * 4 + 1]
+                       + int32_t(x2) * wp[j * 4 + 2]
+                       + int32_t(x3) * wp[j * 4 + 3];
+            }
+        }
+        uint8_t a1[H1];
+        for (int j = 0; j < H1; ++j) {
+            int32_t c1 = z1[j] >> 6;
+            if (c1 < 0) c1 = 0;
+            else if (c1 > 127) c1 = 127;
+            a1[j] = uint8_t((c1 * c1) >> 7);
+        }
+
+        const int8_t*  w2 = g_net.deepW2 + size_t(ob) * H1 * H2;
+        const int32_t* b2 = g_net.deepB2 + size_t(ob) * H2;
+        int32_t z2[H2];
+        for (int k = 0; k < H2; ++k) z2[k] = b2[k];
+        for (int j4 = 0; j4 < 4; ++j4) {
+            uint8_t x0 = a1[j4 * 4 + 0];
+            uint8_t x1 = a1[j4 * 4 + 1];
+            uint8_t x2 = a1[j4 * 4 + 2];
+            uint8_t x3 = a1[j4 * 4 + 3];
+            if ((x0 | x1 | x2 | x3) == 0) continue;
+            const int8_t* wp = w2 + size_t(j4) * H2 * 4;
+            for (int k = 0; k < H2; ++k) {
+                z2[k] += int32_t(x0) * wp[k * 4 + 0]
+                       + int32_t(x1) * wp[k * 4 + 1]
+                       + int32_t(x2) * wp[k * 4 + 2]
+                       + int32_t(x3) * wp[k * 4 + 3];
+            }
+        }
+
+        const int16_t* w3 = g_net.deepW3 + size_t(ob) * H2;
+        int64_t deepSum = g_net.deepB3[ob];
+        for (int k = 0; k < H2; ++k) {
+            int32_t c2 = z2[k] >> 6;
+            if (c2 < 0) c2 = 0;
+            else if (c2 > 127) c2 = 127;
+            int32_t a2 = (c2 * c2) >> 7;
+            deepSum += int64_t(a2) * w3[k];
+        }
+
+        int64_t skipTotal = skipSum + int64_t(g_net.l1Biases[ob]) * QA;
+        constexpr int64_t SKIP_DENOM = int64_t(QA) * QA * QB;
+        constexpr int64_t DEEP_DENOM = 128LL * 512LL;
+        int64_t skipFrac = (skipTotal * 65536LL) / SKIP_DENOM;
+        int64_t comb = skipFrac + deepSum;
+        return int((comb * int64_t(g_net.evalScale)) / DEEP_DENOM);
+    } else if constexpr (NNUEArch::ACT_MODE == NNUEFormat::ACT_SCRELU) {
+        const int16_t* wStm  = g_net.l1Weights + size_t(ob) * 2 * HL;
+        const int16_t* wNstm = wStm + HL;
+        int64_t total = 0;
+        for (int i = 0; i < HL; ++i) {
+            int32_t vs = clampQA(accStm[i]);
+            int32_t vn = clampQA(accNstm[i]);
+            total += int64_t(vs * vs) * wStm[i] + int64_t(vn * vn) * wNstm[i];
+        }
+        int64_t num = (total + int64_t(g_net.l1Biases[ob]) * QA) * g_net.evalScale;
+        return int(num / (int64_t(QA) * QA * QB));
+    } else {
+        constexpr int P = HL / 2;
+        const int16_t* wStm  = g_net.l1Weights + size_t(ob) * 2 * P;
+        const int16_t* wNstm = wStm + P;
+        int64_t total = 0;
+        for (int i = 0; i < P; ++i) {
+            total += int64_t(clampQA(accStm[i]) * clampQA(accStm[P + i])) * wStm[i]
+                   + int64_t(clampQA(accNstm[i]) * clampQA(accNstm[P + i])) * wNstm[i];
+        }
+        int64_t num = (total + int64_t(g_net.l1Biases[ob]) * QA) * g_net.evalScale;
+        return int(num / (int64_t(QA) * QA * QB));
+    }
+#endif
 }
 
 int Context::evaluate(const Position& pos, AccEntry* cur) {

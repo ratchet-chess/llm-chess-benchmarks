@@ -1,9 +1,36 @@
 #pragma once
 
 #include "types.h"
+#ifdef __BMI2__
 #include <immintrin.h>
+#endif
 
 namespace Attacks {
+
+inline uint64_t pext64(uint64_t src, uint64_t mask) {
+#ifdef __BMI2__
+    return _pext_u64(src, mask);
+#else
+    uint64_t res = 0, bit = 1;
+    for (uint64_t m = mask; m; m &= m - 1, bit <<= 1) {
+        if (src & (m & -m)) res |= bit;
+    }
+    return res;
+#endif
+}
+
+inline uint64_t pdep64(uint64_t src, uint64_t mask) {
+#ifdef __BMI2__
+    return _pdep_u64(src, mask);
+#else
+    uint64_t res = 0, bit = 1;
+    for (uint64_t m = mask; m; m &= m - 1, bit <<= 1) {
+        if (src & bit) res |= (m & -m);
+    }
+    return res;
+#endif
+}
+
 
 extern Bitboard PAWN_ATTACKS[2][64];
 extern Bitboard KNIGHT_ATTACKS[64];
@@ -49,11 +76,11 @@ inline Bitboard kingAttacks(int sq) {
 }
 
 inline Bitboard bishopAttacks(int sq, Bitboard occ) {
-    return BISHOP_TABLE[BISHOP_OFFSETS[sq] + _pext_u64(occ, BISHOP_MASKS[sq])];
+    return BISHOP_TABLE[BISHOP_OFFSETS[sq] + pext64(occ, BISHOP_MASKS[sq])];
 }
 
 inline Bitboard rookAttacks(int sq, Bitboard occ) {
-    return ROOK_TABLE[ROOK_OFFSETS[sq] + _pext_u64(occ, ROOK_MASKS[sq])];
+    return ROOK_TABLE[ROOK_OFFSETS[sq] + pext64(occ, ROOK_MASKS[sq])];
 }
 
 inline Bitboard queenAttacks(int sq, Bitboard occ) {

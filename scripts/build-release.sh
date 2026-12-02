@@ -77,7 +77,7 @@ build_one() {
   if command -v "$MINGW_CXX" >/dev/null 2>&1; then
     for arch in x86-64 x86-64-v3; do
       local out="$DIST/${bin_name}-windows-${arch}.exe"
-      "$MINGW_CXX" $common_flags -march="$arch" "${srcs[@]}" -static -pthread -o "$out"
+      "$MINGW_CXX" $common_flags -march="$arch" "${srcs[@]}" -static -pthread -Wl,--stack,16777216 -o "$out"
       x86_64-w64-mingw32-strip "$out" 2>/dev/null || true
       echo "  built: $out ($(stat -c%s "$out") bytes)"
       if [ "$RUN_WINE_BENCH" = "1" ] && command -v wine >/dev/null 2>&1; then
@@ -99,5 +99,5 @@ for d in "${RUN_DIRS[@]}"; do
   build_one "$d"
 done
 
-(cd "$DIST" && sha256sum * > SHA256SUMS.txt)
+(cd "$DIST" && rm -f SHA256SUMS.txt && sha256sum * > SHA256SUMS.txt)
 echo "Wrote checksums: $DIST/SHA256SUMS.txt"

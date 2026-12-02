@@ -158,7 +158,7 @@ void init() {
         ROOK_OFFSETS[sq] = rOff;
         uint32_t rSize = 1u << popcount(rm);
         for (uint32_t idx = 0; idx < rSize; ++idx) {
-            Bitboard occ = _pdep_u64(idx, rm);
+            Bitboard occ = pdep64(idx, rm);
             ROOK_TABLE[rOff + idx] = rookAttacksSlow(sq, occ);
         }
         rOff += rSize;
@@ -168,7 +168,7 @@ void init() {
         BISHOP_OFFSETS[sq] = bOff;
         uint32_t bSize = 1u << popcount(bm);
         for (uint32_t idx = 0; idx < bSize; ++idx) {
-            Bitboard occ = _pdep_u64(idx, bm);
+            Bitboard occ = pdep64(idx, bm);
             BISHOP_TABLE[bOff + idx] = bishopAttacksSlow(sq, occ);
         }
         bOff += bSize;

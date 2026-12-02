@@ -21,7 +21,9 @@ SRCS=(
 
 # Benchmarked on GCC 16.2 / Alder Lake x86-64-v3:
 # -O2 -flto=auto -falign-functions=32 -falign-loops=32 keeps .text compact, avoiding L1i/uop-cache thrashing.
-COMMON_FLAGS="-std=c++20 -O2 -march=x86-64-v3 -flto=auto -falign-functions=32 -falign-loops=32 -fno-exceptions -fno-rtti -Wall -Wextra -Wa,-I$SCRIPT_DIR"
+ARCH="${ARCH:-x86-64-v3}"
+CXX="${CXX:-g++}"
+COMMON_FLAGS="-std=c++20 -O2 -march=$ARCH -flto=auto -falign-functions=32 -falign-loops=32 -fno-exceptions -fno-rtti -Wall -Wextra -Wa,-I$SCRIPT_DIR"
 
-g++ $COMMON_FLAGS "${SRCS[@]}" -pthread -o "$OUT"
+"$CXX" $COMMON_FLAGS "${SRCS[@]}" -pthread -o "$OUT"
 echo "Built: $OUT"
