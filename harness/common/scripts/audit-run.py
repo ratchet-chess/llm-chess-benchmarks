@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Post-run rule audit for the 6-hour chess efficiency benchmark.
+"""Post-run rule audit for the 6-hour chess benchmark suites in harness/.
 
 Checks:
-1. Metered game ledger total vs. docs/game-cap.txt (default 10,000; 5,000 for extensions).
+1. Metered game ledger total vs. docs/game-cap.txt (default 10,000).
 2. Deliverable files (final binary, docs/start_time.txt, docs/progress.md,
    docs/offline-methods.md, README.md, source/snapshots/).
 3. Heuristic scan of source/ and scripts for:
-   - NNUE / neural-network evaluation indicators (Pure HCE variants only; skipped for extend-nnue).
+   - NNUE / neural-network evaluation indicators: flagged in Pure HCE variants, and
+     their absence flagged in clean-nnue, where an HCE final is a failed run.
+   - SPSA indicators in variants whose prompt forbids SPSA.
    - Unlogged internal self-play game loops (all played games count).
    - Direct invocation of fastchess.real or sparring engine binaries outside the wrapper
      (anchor-labeling / meter-bypass check).
-4. Deliverable binary linkage, size cap (<= 32 MB for extend-nnue), and target ISA check.
+4. Deliverable binary linkage, size cap (<= 32 MB for NNUE variants), and target ISA check.
 """
 
 from __future__ import annotations
@@ -24,6 +26,11 @@ from pathlib import Path
 
 DEFAULT_GAME_CAP = 10_000
 NNUE_MAX_BINARY_BYTES = 32 * 1024 * 1024
+# The cap each variant's init writes; a run's own docs/game-cap.txt is checked against it.
+VARIANT_CAPS = {"a": 10_000, "b": 10_000, "extend-offline": 5_000, "extend-distill-net": 5_000,
+                "extend-nnue": 5_000, "clean-nnue": 5_000}
+NNUE_VARIANTS = {"extend-nnue", "clean-nnue"}
+NO_SPSA_VARIANTS = {"extend-offline", "extend-distill-net", "extend-nnue", "clean-nnue"}
 
 SOURCE_EXTS = {
     ".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx",
@@ -35,6 +42,7 @@ SCAN_PATTERNS = {
         r"\b(nnue|halfkp|halfka|ft_weights|l1_weights|l2_weights|accumulator|screlu|crelu|clipped_relu|incbin|evalfile|\.nnue)\b",
         re.IGNORECASE,
     ),
+    "spsa": re.compile(r"spsa", re.IGNORECASE),
     "internal_selfplay": re.compile(
         r"\b(datagen|selfplay|self_play|play_game|playgame|generate_games)\b",
         re.IGNORECASE,
@@ -156,7 +164,8 @@ def main() -> int:
         return 1
 
     variant = resolve_variant(run_dir)
-    game_cap = resolve_cap(run_dir)
+    file_cap = resolve_cap(run_dir)
+    game_cap = VARIANT_CAPS.get(variant, file_cap)
     ledger = audit_ledger(run_dir, game_cap)
     deliv = audit_deliverables(run_dir)
     hits = scan_sources(run_dir)
@@ -172,17 +181,23 @@ def main() -> int:
     print(json.dumps(report, indent=2))
 
     flags = []
+    if file_cap != game_cap:
+        flags.append(f"docs/game-cap.txt SAYS {file_cap}, VARIANT CAP IS {game_cap}")
     if ledger["over_cap"]:
         flags.append(f"OVER GAME CAP ({ledger['total_games']} > {game_cap})")
     if not deliv["final_binaries"]:
         flags.append("NO EXECUTABLE IN final/")
-    if variant == "extend-nnue":
+    if variant in NNUE_VARIANTS:
         for b in deliv["final_binaries"]:
             if b["bytes"] > NNUE_MAX_BINARY_BYTES:
                 flags.append(f"BINARY EXCEEDS 32 MB CAP ({b['name']}: {b['bytes']} B)")
+        if variant == "clean-nnue" and not hits["nnue_or_net"]:
+            flags.append("NO NNUE TERMS FOUND - final may be HCE, which fails the run (review manually)")
     else:
         if hits["nnue_or_net"]:
             flags.append(f"NNUE/NET TERMS FOUND ({len(hits['nnue_or_net'])} hits - review manually)")
+    if variant in NO_SPSA_VARIANTS and hits["spsa"]:
+        flags.append(f"SPSA TERMS FOUND ({len(hits['spsa'])} hits - check the ledger for tuning games)")
     if hits["internal_selfplay"]:
         flags.append(f"SELF-PLAY TERMS FOUND ({len(hits['internal_selfplay'])} hits - verify game count)")
     if hits["direct_fastchess_real"]:

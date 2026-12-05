@@ -1,0 +1,14 @@
+terms.md: chess programming terms with short descriptions
+
+Adapted from the Chessprogramming wiki (https://www.chessprogramming.org/),
+by its contributors, from the wiki dump of 2026-06-23
+(https://archive.org/details/wiki-www.chessprogramming.org-20260623).
+
+The selection of terms and their names come from the wiki's page titles and
+section headings. Every description was written fresh from the page text; no
+sentence of the wiki is copied. Some names were changed, and sections are
+shown as "Page: Section".
+
+The wiki is licensed under Creative Commons Attribution-ShareAlike 3.0 Unported
+(CC BY-SA 3.0). terms.md is an adaptation and is licensed under the same terms:
+https://creativecommons.org/licenses/by-sa/3.0/

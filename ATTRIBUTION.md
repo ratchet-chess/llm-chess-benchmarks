@@ -21,10 +21,15 @@ No third-party engine binaries or large datasets are committed to this repositor
 
 2. **Zurichess `quiet-labeled.epd`**
    - Source: `https://bitbucket.org/zurichess/tuner/downloads/tuner.7z`
-   - License: BSD-3-Clause (Copyright (c) 2014-2016, The Zurichess Authors; full text in `harness/hce-efficiency-6hr/resources/datasets/LICENSE.zurichess`)
+   - License: BSD-3-Clause (Copyright (c) 2014-2016, The Zurichess Authors; full text in `harness/common/resources/datasets/LICENSE.zurichess`)
    - Used for Texel tuning bootstrap in HCE stages and zero-shot cross-dataset validation in NNUE stages.
 
-3. **Benchmark Infrastructure (not committed; fetched separately to reproduce runs)**
+3. **Chessprogramming wiki (term list)**
+   - Source: `https://www.chessprogramming.org/`, dump of 2026-06-23 (`https://archive.org/details/wiki-www.chessprogramming.org-20260623`)
+   - License: Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0)
+   - `harness/nnue-6hr/resources/terms/terms.md` is an adaptation under the same license: its term selection and names come from the wiki's titles and headings, and its descriptions are written fresh. Some names were changed to remove dating or ranking words. The notice is in `harness/nnue-6hr/resources/terms/LICENSE.terms`.
+
+4. **Benchmark Infrastructure (not committed; fetched separately to reproduce runs)**
    - `fastchess`: `https://github.com/Disservin/fastchess` (MIT)
    - `UHO.pgn`: Unbalanced Human Openings (Stefan Pohl)
-   - Sparring ladder engines: Stash, Clockwork, Weiss, Stockfish Classical, Peacekeeper, RubiChess (see `harness/hce-efficiency-6hr/resources/engines/LadderStrength.md`).
+   - Sparring ladder engines: Stash, Clockwork, Weiss, Stockfish Classical, Peacekeeper, RubiChess (see `harness/common/resources/engines-nnue/LadderStrength.md`).

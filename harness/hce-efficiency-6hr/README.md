@@ -25,6 +25,8 @@ This template adapts Steve Maughan's [`chess-engine-benchmark`](https://github.c
 
 ## Running a session
 
+The metered wrapper, ladder, dataset readmes, perft positions and UCI specification are shared with other suites in `harness/common/`. Place the untracked binaries and data there first (see `harness/common/README.md`).
+
 1. Initialize a fresh run directory on the laptop (or copy the initialized folder over SSH):
 
    ```bash
@@ -38,7 +40,7 @@ This template adapts Steve Maughan's [`chess-engine-benchmark`](https://github.c
 4. After 6 hours (plus the post-deadline `README.md` and `docs/offline-methods.md` write-up), run the rule audit:
 
    ```bash
-   python3 -I ./scripts/audit-run.py <run-dir>
+   python3 -I ../common/scripts/audit-run.py <run-dir>
    ```
 
 5. Rate `final/<ModelName>hce6hr` externally at `10+0.1` (`Hash 64`, UHO book) against disjoint vetted anchors externally.

@@ -1,0 +1,732 @@
+# Chess programming terms
+
+Terms from chess programming, each with a short description. The list is unranked and incomplete.
+
+## Board representation and move generation
+
+- **0x88**: Index squares by one nibble for the rank and one for the file, so that a bitwise AND with a mask tests off-board squares and square differences are unique per distance and direction.
+- **10x12 Board**: Embed the board array in a larger array surrounded by sentinel files and ranks, so that move generation by piece offsets recognizes an off-board target by its sentinel.
+- **8x8 Board**: Store the board as an array holding a code per square for each piece or empty square, indexed either by file and rank or by one square index, with no border squares.
+- **All Shortest Paths**: Find every shortest king path between two sets of squares through a set of allowed squares, by flood-filling outward from the source and then pruning back from the target, keeping one bitboard per step.
+- **Array**: Store elements of one type in contiguous memory addressed by an index, as the basic container for boards, tables and move lists.
+- **Array: Dynamic Arrays**: Allocate an array whose length is chosen at run time and can grow, at the cost of allocation and indirection.
+- **Array: Fixed Sized Arrays**: Allocate an array whose length is set at compile time, such as a move list sized to hold the longest move list a position can produce.
+- **Array: Lookup Tables** (LUT): Precompute results indexed by square, piece or square pair, such as attack sets or distances, so that one array read stands in for a computation.
+- **Array: Multidimensional Array**: Address elements by an index tuple, such as piece and square, which maps by a multiplicative formula onto one linear array of equal-sized sub-arrays.
+- **Array: One-Dimensional Array**: Hold elements of equal size addressed by a single integer index, as the basis of boards, tables and other data structures built on contiguous memory.
+- **Attack Spans** (front attackspan, rear attackspan): Fill the squares a pawn attacks forward along its adjacent files, or the complement set behind it on those files. Pawn evaluation uses the span sets to detect isolated pawns, passed pawns and candidates.
+- **Backward Pawns (Bitboards)**: Find pawns whose stop square is controlled by an enemy pawn and cannot be covered by a friendly pawn, using set-wise shifts and attack spans, and score them as a pawn structure weakness.
+- **Backward Pawns (Bitboards): Straggler**: Take the backward pawns that are also open pawns and stand low on their side of the board, and treat that subset as a distinct pawn weakness in evaluation.
+- **Backward Pawns (Bitboards): Telestop Weakness**: Penalize a pawn that can still advance but has a permanently weakened square further ahead on its file. Compute it by shifting movable pawns, or from an area dominated by enemy pawn attacks.
+- **Bitboard Board-Definition**: Represent the position as one bitboard per piece type and color, kept in a position object that is updated incrementally while making and unmaking moves, plus redundant union sets such as occupancy.
+- **Bitboard Board-Definition: Denser Board**: Keep two color bitboards and one bitboard per piece type shared by both colors. Intersecting a color set with a piece set then gives the pieces of one kind and color.
+- **Bitboard Board-Definition: One Bitboard per Piece Kind**: Keep a separate bitboard for each piece type of each color, with a set bit marking a piece of that kind on that square.
+- **Bitboard Serialization**: Convert a bitboard into a list of square indices, for example the target set of a piece into moves. Isolate subsets, then scan out each bit index in a loop.
+- **Bitboard Serialization: Hashing Multiple Bits**: Hash the target set of a king or knight with multiply, shift and lookup to fetch a precomputed list of moves, so one lookup stands in for a loop of bit scans.
+- **Bitboards** (bitsets, bitmaps, Square Sets): Represent a set of squares as one machine word with a bit per square, so that board-wide questions are answered with word-sized logical operations.
+- **BitScan** (bit scan): Return the bit index of the lowest or highest set bit of an integer such as a bitboard. Move generation uses it to turn a bitboard into square indices.
+- **BitScan: Bitscan by Modulo**: Take the isolated lowest set bit modulo a prime larger than the word width. The remainders are distinct for every bit position, so they index a table that gives the bit index.
+- **BitScan: Bitscan reverse** (MS1B scan): Return the bit index of the highest set bit, the floor of the base-two logarithm of the value. Isolating that bit is harder than isolating the lowest one, so reverse scans use other methods.
+- **BitScan: Bitscan with Reset** (dropForward): Combine finding the lowest set bit with clearing it, passing the bitboard by reference. A serialization loop then uses a single call to get each square index in turn.
+- **BitScan: De Bruijn Multiplication**: Multiply the isolated lowest set bit by a de Bruijn sequence constant, shift the product right, and use the top bits as an index into a table of bit indices. It is a perfect hash.
+- **BitScan: Divide and Conquer**: Test successively smaller halves of the word for being empty, adding the shift amounts to a running index, then finish with a lookup in a byte-sized table. It uses a few branches and no multiplication.
+- **BitScan: Double conversion**: Convert the bitboard to a floating-point value and read the exponent field to get the index of the highest set bit. Clear some low bits beforehand to avoid rounding errors.
+- **BitScan: Double conversion of LS1B**: Convert the isolated lowest set bit to a floating-point value and read the exponent field, which gives the bit index. It depends on the floating-point layout and byte order of the machine.
+- **BitScan: Generalized Bitscan**: Scan forward or in reverse with one routine selected by a boolean parameter. Forward scans mask the isolated lowest bit and then run the reverse scan, so one routine serves positive and negative ray directions.
+- **BitScan: Index of LS1B by Popcount**: Subtract one from the isolated lowest set bit and count the set bits of the result. The count equals the bit index, so a fast population count gives a bit scan.
+- **BitScan: Leading Zero Count** (LZCNT): Count the zero bits above the highest set bit. A processor instruction can do it, and xor with the top bit index turns the count into a reverse bit scan.
+- **BitScan: Matt Taylor's Folding trick**: Mark all bits up to the lowest set bit with an xor against the value minus one, fold the two halves of the result together, then multiply and look up the index. It suits narrow registers.
+- **BitScan: Trailing Zero Count** (TZCNT): Count the zero bits below the least significant set bit, which gives the index of that bit. A processor instruction can do it, and an empty set gives the word width.
+- **BitScan: Walter Faxon's magic Bitscan**: Fold the mask of bits up to the lowest set bit into a narrow word, scramble it with an xor constant, an add and a subtract, and look up the index in a small table.
+- **Blockers and Beyond** (blocker loop): Generate attacks for sliders, kings and knights from a table of attacks on an empty board. For each set bit found in the occupancy masked by a blockers-and-beyond set, remove the squares behind it.
+- **Board Representation: Make and Unmake** (Make Move, Unmake Move): Apply a move to the board and its incrementally kept state, and later undo it, so that search can step into and back out of a position.
+- **Candidates (Bitboards)**: Find half-open pawns that can force a passed pawn with pawn moves alone, because helper pawns on adjacent files can recapture each capturer. Set-wise pawn spans compute the pattern.
+- **Candidates (Bitboards): Candidate and Faker**: Separate a candidate, whose helper pawns can recapture the sentry that guards a square ahead of it, from a faker with too little support to force a passed pawn.
+- **Candidates (Bitboards): The Sneaker** (hidden passed pawn): Recognize an advanced, rammed and defended pawn that can become a passed pawn after a sacrifice by a neighboring pawn. No enemy pawn controls its stop or the square beyond.
+- **Checks and Pinned Pieces (Bitboards)**: Detect a king in check, find absolute pins and discovered check sources with bitboards, and use the result to select an evasion generator, extend the search or restrict move generation.
+- **Checks and Pinned Pieces (Bitboards): Absolute Pins**: Find own pieces pinned against the king by taking the x-ray attacks of the king square through own pieces and intersecting with enemy sliders. The between squares give the pinned pieces.
+- **Checks and Pinned Pieces (Bitboards): By Move**: Detect a check from the last move made, testing for a direct check by the moved piece and for a discovered check along the line the piece left.
+- **Checks and Pinned Pieces (Bitboards): On the Fly**: Decide at the time of asking whether the king is attacked, by intersecting the attacks that reach the king square with the enemy pieces. An attackers-to routine returns the set of checkers.
+- **Checks and Pinned Pieces (Bitboards): Opposite Ray-Directions**: Intersect the direction-wise attacks of enemy sliders with the opposite-direction attacks of the king acting as a slider. The in-between squares reveal checks, block targets, pinned pieces and discovered checkers.
+- **Defended Pawns (Bitboards)**: Find the pawns that stand in the attack set of own pawns, together with their defenders, using set-wise shifts of disjoint east and west pawn attacks. Evaluation uses them for chains and protected pawns.
+- **Defended Pawns (Bitboards): Defended Defenders**: Find pawns that both defend a pawn and are defended themselves. They sit inside a pawn chain of at least three pawns.
+- **Defended Pawns (Bitboards): Not Defended Defenders**: Find pawns that defend another pawn but are not defended themselves. They are the base of a pawn chain.
+- **Defended Pawns (Bitboards): Not Defending Defended**: Find pawns that are defended but defend no other pawn. They are the peak of a pawn chain.
+- **DirGolem**: Generate legal moves direction by direction with vectors of bitboards. Store the targets for all sixteen move directions as an unsorted move list in the node state, using attack and pin sets computed beforehand.
+- **Dispersion and Distortion**: Score pawn structure splitting: dispersion counts the pawn islands that captures create between files, and distortion sums the rank differences of file-adjacent pawns. A table can turn either value into a penalty.
+- **Double and Triple (Bitboards)** (doubled pawns, twins): Find pawns with an own pawn ahead on the same file, or behind it, using file fills or rays. Intersecting both sets gives triples, and an empty intersection means a doubled pawn.
+- **Dumb7Fill**: Flood-fill a set of sliders one step per cycle in one direction, repeating for the longest possible distance. The empty squares act as the propagator, and a blocker stops the flood.
+- **Dumb7Fill: Generalized Rays**: Use rotate as a shift with a positive or negative amount, so one fill routine takes the direction as a parameter. Small lookup tables supply the shift amount and the mask that avoids board wraps.
+- **Dumb7Fill: Occluded Fill**: Fill from the sliders up to a blocker, so the result contains the sliders and the empty squares in their line of sight but excludes the blocker. One more step gives the attacks.
+- **Duo Trio Quart (Bitboards)** (pawn duo, phalanx): Find pawns with an east or west neighbor on the same rank. Combining the shifted sets gives duos, trios and quarts of horizontally adjacent pawns, and exclusive duos.
+- **Exploding Bitboards** (expanding bitboards): Generate sliding attacks on all rays at once, in steps outward from the origin square. Each step uses multiplications and shifts with lookups, like kindergarten bitboards, and an explosion stays on the rays.
+- **Fill Algorithms**: Union a set with its direction-wise shifts, masked against board wraps and obstructions. The flood gives pawn spans, progressive mobility, move-distance sets and path finding.
+- **Fill by Subtraction** (o^(o-2r)): Compute sliding attacks of rooks along ranks by subtracting the slider from the occupancy and xoring, so a borrow runs to the nearest blocker. It works in one horizontal direction only.
+- **First Rank Attacks** (occupancy lookup): Look up the attacks of a rook on a single rank in a table indexed by the rank occupancy and the file. Shifting ranks to the back rank extends it to any rank.
+- **Flipping Mirroring and Rotating**: Transform a bitboard by flipping, mirroring or rotating it, with parallel prefix swaps, byte swaps or multiplications. Typical uses are table initialization and color-flipped evaluation, not per-node work.
+- **Flipping Mirroring and Rotating: Diagonals to Ranks**: Multiply the bits of one diagonal line by the a-file to gather them into one rank, then shift down so the bits land in the lowest rank.
+- **Flipping Mirroring and Rotating: Flip about the Anti-Diagonal**: Multiply the masked bits by the main diagonal to map a rank to a file, or a file to a rank, mirroring the bits about the anti-diagonal.
+- **Flipping Mirroring and Rotating: Flip about the Diagonal**: Multiply the masked bits by the anti-diagonal to map a file onto a rank. Only the file at the board edge can use it without overlapping bits.
+- **Flipping Mirroring and Rotating: Flip and Mirror**: Reverse the ranks of a bitboard (vertical flip), reverse the files (horizontal mirror), or swap across a diagonal or anti-diagonal, using masked bit swaps in parallel prefix steps.
+- **Flipping Mirroring and Rotating: Mirror Horizontally**: Reverse the bit order of a byte on a rank, either with multiply, mask and shift steps or with masked swaps.
+- **Flipping Mirroring and Rotating: Pseudo-Rotation by 45 degrees**: Map the diagonals or anti-diagonals of the board onto ranks by shifting each file by a different amount, as rotated bitboards do. The board has no true rotation of that angle.
+- **Flipping Mirroring and Rotating: Rotating**: Rotate the whole bitboard by a half turn or a quarter turn in either direction, by composing flips and mirrors.
+- **General Setwise Operations** (Setwise Operations): Combine bitboards with logical operations, such as intersection and union, to compute set relations between groups of squares.
+- **General Setwise Operations: Generalized Shift**: Shift a bitboard by a signed amount in one operation, so that one routine covers both directions of every board step.
+- **General Setwise Operations: Greater One Sets**: Compute with logical operations the set of squares that belong to more than one of several bitboards, as the union of all pairwise intersections.
+- **General Setwise Operations: Majority**: Compute with logical operations the set of squares that belong to at least two of three bitboards, without a loop over squares.
+- **General Setwise Operations: Rotate**: Rotate the bits of a bitboard so that bits leaving one end return at the other, leaving the number of set bits unchanged.
+- **General Setwise Operations: Shifting Bitboards** (Shift): Move every square of a set by one direction at once with a shift of the bitboard, masking the files that would wrap around the board edge.
+- **Hashing Dictionaries** (direct lookup): Get sliding piece attacks from hash tables, such as the associative arrays of an interpreted language. Mask the rank, file or diagonal occupancy and use it as the lookup index into a table of attack sets.
+- **Hyperbola Quintessence**: Compute the attacks of a slider on a line by subtracting twice the slider from the masked occupancy, and doing the same on the byte-swapped board for the other direction. Xor the two results and mask the line.
+- **Hyperbola Quintessence: Generalized Set-wise Attacks**: Apply the subtraction trick to a whole set of sliders instead of one piece. An overflow barrier on the far side stops attacks from wrapping around the board.
+- **Kindergarten Bitboards**: Hash the occupancy of a rank, file or diagonal with one multiplication into a six-bit index. Look up the attacks in a small table that all lines share.
+- **Kindergarten Bitboards: Magic Compression**: Use a different multiplier per rank so that constructive collisions map the occupancies to a smaller index, which makes the attack tables denser.
+- **King Pattern**: Compute king attacks by table lookup or by shifts, and use bitboards for related patterns such as king safety masks, distant checks, and square-of-the-pawn races in pawn endings.
+- **King Pattern: Flood Fill Algorithms** (squaresAreConnected): Flood-fill from one square with king steps through allowed squares, in all directions at once, until the fill reaches the target square or stops growing. It tests king path connectivity without tables.
+- **King Pattern: Pawn-Shield Pattern**: Mask the squares of the pawn shield on each wing of the king and hash the pawns found there into an index for a table of precalculated scores.
+- **King Pattern: Set-wise Rule of the Square**: Compute with set operations the squares from which a king can catch a passed pawn, and the squares where it cannot, taking the side to move into account.
+- **King Pattern: Vulnerable on distant Checks**: Take the king attacks minus the taboo squares as the escape set. If it is empty, or lies on one line only, the king is open to checks from a distance.
+- **Knight Pattern**: Compute knight attacks of single or several knights by table lookup or by shifts with wrap masks, and find fork target squares set-wise.
+- **Knight Pattern: Knight Fill**: Union the knights with their attack set, and repeat to get the squares a knight can reach in a given number of moves on the empty board.
+- **Knight Pattern: Knight Forks**: Find squares from which a knight attacks two or more valuable targets, by intersecting the knight attack sets of the targets. Remove squares own pieces occupy or enemy pawns and knights attack.
+- **Knight Pattern: Multiple Knight Attacks**: Compute the attacks of a whole set of knights in one pass with shifts in each of the eight directions. Feeding the result back gives squares reachable in several moves.
+- **Kogge-Stone Algorithm**: Generate set-wise sliding attacks with a parallel prefix network of shifts and masks, in a few steps per direction. It is an occluded flood fill that propagates like the carries of an adder.
+- **Linked List**: Chain nodes together, each holding data and a pointer to the next node, so that nodes are inserted and removed by changing pointers; applied for example to piece lists.
+- **Linked List: Doubly Linked List**: Give each list element pointers to both its successor and its predecessor, so that an element is removed and reinserted in constant time.
+- **Looking for Magics**: Search for magic multipliers that hash all relevant occupancies of a square without harmful collisions, with an eye to the fewest index bits.
+- **Looking for Magics: Feeding in Randoms**: Generate random sparse candidate multipliers and test each against all occupancies of a square. Keep a candidate that produces no conflicting attack sets.
+- **Looking for Magics: Fixed Shift Magics**: Search for multipliers with overlapping index ranges, so that every square uses the same shift while the tables of the squares overlap in one array.
+- **Magic Bitboards**: Index an attack table with a multiply-and-shift perfect hash of the masked occupancy. Mask the relevant bits, multiply by a magic number, shift right, and look up the rook or bishop attacks.
+- **Magic Bitboards: 32-bit Magics**: Do the wide multiplication as two narrow multiplications of the low and high halves of the magic and the masked occupancy, add them, and take the index from the top bits of the sum.
+- **Magic Bitboards: Black Magic Bitboards** (Black Magics): Set all irrelevant occupancy bits by union with the complement of the mask instead of clearing them by intersection. The resulting magics give smaller tables, as the minimum index need not be zero.
+- **Magic Bitboards: Byte Lookup**: Store each distinct attack set once as a byte index, and map the hashed occupancy to that byte with an offset per square. A second small table converts it to the attack bitboard.
+- **Magic Bitboards: Fancy** (Fancy Magic Bitboards): Give each square its own table and its own shift, which leaves as many index bits as the relevant occupancy has. Constructive collisions shrink the tables.
+- **Magic Bitboards: Fixed shift Fancy**: Search for magics whose index range has the upper bits clear for squares with few relevant bits, so all squares use one fixed shift and share a dense table.
+- **Magic Bitboards: Incorporating Offset**: Store the offset into the shared attack array in the lower bits of the magic number, so a lookup needs no separate pointer or offset field.
+- **Magic Bitboards: Incorporating the Shift**: Store the shift amount in the otherwise unused upper bits of the magic number, so a lookup needs no separate shift field.
+- **Magic Bitboards: Plain** (Plain Magic Bitboards): Use a fixed shift and equal-sized two-dimensional attack arrays for all squares of a piece type, which needs no per-square shift and more memory.
+- **Magic Bitboards: Sharing Attacks**: Let two rook squares or four bishop squares share one table of union attack sets, then intersect with the attacks of the empty board to remove squares that differ.
+- **Magic Bitboards: Wishing Dreams**: Search for one group of magics that map every relevant occupancy to the same small index width, so all squares share one dense table of distinct attack sets.
+- **Mailbox** (Offset board representation): Store the board as an array where each square has its own element holding a piece code or an empty code, addressed by square number or by file and rank.
+- **Move Generation**: Produce the list of moves available in a position from the board representation, as the source of the moves a search or a perft count visits.
+- **Move Generation: Chunk Move Generation**: Buffer generated moves in one or two move lists, such as tactical and quiet, and score them there so that selection sort can pick the next move to make.
+- **Move Generation: Legal** (Legal Move Generation): Generate only moves that leave the own king safe, spending extra effort per move to confirm the king is not left or placed in check.
+- **Move Generation: Pseudo-legal** (Pseudo-legal Move Generation): Generate every move that obeys the piece movement rules, and leave the test for own-king safety to a later step such as make move.
+- **Move Generation: Special Generators**: Provide separate generators for a subset of moves, such as captures, quiet moves, checks or check evasions, for use where the full list is not needed.
+- **Move Generation: Staged Move Generation**: Generate moves in several stages, such as hash move, captures, killer moves and the rest, so that a cutoff in a stage saves generating later moves.
+- **Move Generation: Un-Move Generation**: Generate the moves that could have led to a position, by moving pieces backward and optionally restoring a captured piece or an unpromoted pawn.
+- **Obstruction Difference**: Subtract the highest set bit of the lower ray occupancy from the upper ray occupancy of a line, then mask with the line to get sliding attacks from one square.
+- **Occupancy of any Line**: Gather the scattered occupancy bits of a file or diagonal into consecutive bits, giving a dense index for an attack lookup table.
+- **Occupancy of any Line: Collapsed Files**: Fold a masked line onto one rank with parallel prefix shifts and ors, so the occupancy of the line becomes a byte index.
+- **Occupancy of any Line: Collapsed Ranks**: Fold a masked file or diagonal onto one file with parallel prefix shifts, then gather the bits into a byte index for a lookup.
+- **On an empty Board**: Keep precomputed tables of ray, line and piece attack sets for a lone slider, indexed by square, as the base for occupancy-aware attack generation.
+- **On an empty Board: Negative Rays**: Tables or formulas for the empty-board rays that run toward lower square indices from a square, built by lookup or by calculation.
+- **On an empty Board: Positive Rays**: Tables or formulas for the empty-board rays that run toward higher square indices from a square, built by lookup or by calculation.
+- **On an empty Board: Rays by Line**: Split a line attack set into a positive ray and a negative ray by masking with the squares above and below the origin square.
+- **Open Pawns (Bitboards)** (Open Pawns): Find pawns with no opposing pawn ahead on their file, by removing the opposing front spans from the pawn set.
+- **Passed Pawns (Bitboards)** (Passer): Find pawns with no opposing pawn ahead on their own or adjacent files, by removing widened opposing front spans from the pawn set.
+- **Pawn Attacks (Bitboards)**: Compute the squares attacked by pawns, per pawn from a table by color and square, or for a whole pawn set by shifting east and west separately.
+- **Pawn Attacks (Bitboards): Attack Maps**: Combine the east and west pawn attack sets of both sides to find squares where own pawn defenders at least match opposing pawn attackers.
+- **Pawn Fills**: Spread pawn bits north or south along their files with parallel prefix shifts, as the base for spans and for open, half-open and closed files.
+- **Pawn Fills: Filefill**: Join the north fill and the south fill of a pawn set, so every file that holds a pawn is completely set.
+- **Pawn Islands (Bitboards)** (Pawn Islands): Group the pawns of a side into islands that are separated by files with no own pawn, and measure them with file sets.
+- **Pawn Islands (Bitboards): Island Borders**: Shift a file set by one file and combine it with the unshifted set by xor and and, to get the east or west border file of each island.
+- **Pawn Islands (Bitboards): Isolated Files**: Intersect the east and west island border files to find files whose pawns stand alone, with no own pawn on an adjacent file.
+- **Pawn Islands (Bitboards): Number of Islands**: Count the border files of one side with a population count, or look the island count up in a small table indexed by file set.
+- **Pawn Levers (Bitboards)** (Pawn Lever): Find opposing pawns that attack each other and can capture, by intersecting the pawns of one side with the opposing pawn attacks.
+- **Pawn Levers (Bitboards): Inner, Outer and Center Levers**: Separate levers by file masks into those where capture moves toward the center, away from it, or lies within the two center files.
+- **Pawn Levers (Bitboards): Lever Classification**: Classify levers by shape and position, such as center, chain, fork, inner, loose, mute chain, outer and tight levers.
+- **Pawn Pushes (Bitboards)**: Shift a pawn set one rank and intersect it with the empty squares for single pushes, and shift again for double pushes.
+- **Pawn Pushes (Bitboards): Generalized Push**: Write one push routine for both colors by rotating or shifting the pawn set by an amount that depends on the color.
+- **Pawn Pushes (Bitboards): Pawns able to Push**: Shift the empty squares one rank backward and intersect with the pawn set, to get the source squares of pawns that can push.
+- **Pawn Rams (Bitboards)** (Pawn Ram): Find pawns that are blocked by an opposing pawn directly in front, a mutual obstruction that signals a locked structure.
+- **Pawn Spans**: Derive front spans, rear spans and interspans of a pawn set from fills, as the base for passed, isolated and candidate pawn tests.
+- **Pawn Spans: Front- and Rearspans**: Shift the front fill or rear fill of a pawn set one step further along the fill direction, to exclude the pawn squares themselves.
+- **Pawn Spans: Interspans**: Intersect the white and black front spans, which can only be set on files that hold pawns of both colors.
+- **Pawn Spans: Stop and Telestop** (Stop, Telestop): Stop squares are the push targets of pawns, and telestop squares are the rest of the front span beyond the stop square.
+- **Pawns and Files (Bitboards)**: Classify files as closed, open or half-open from the pawn sets, using file fills of white and black pawns.
+- **Pawns and Files (Bitboards): Closed Files**: Intersect the file fills of white pawns and black pawns, to get files that hold at least one pawn of each color.
+- **Pawns and Files (Bitboards): Filesets** (fileset): Store the pawn occupancy of files in one byte, one bit per file, and expand it back to a file fill by multiplication.
+- **Pawns and Files (Bitboards): Half-open Files**: Take the complement of one side's file fill and remove the open files, to get files with an opposing pawn but no own pawn.
+- **Pawns and Files (Bitboards): Open Files**: Intersect the complements of both file fills, to get files that hold no pawn of either color.
+- **Pawns and Files (Bitboards): Semi-closed Files**: Fill the open pawns that stand on files held by both colors, to find files that act as half-open for a side despite pawns of both colors.
+- **Perft** (Performance Test, Move Path Enumeration): Count the leaf nodes of the full move tree to a fixed depth from a position, to check move generation and make and unmake against known counts.
+- **Perft: Bulk-counting**: At the last ply of a perft, add the number of legal moves to the count without making each move.
+- **Perft: Divide**: Print the perft count of each root move separately, so that a mismatch with a reference is traced to one move.
+- **Perft: Hashing**: Store the node counts of already visited positions in a hash table so that repeated positions are not counted again, also as a check of the hash keys.
+- **Piece-Lists** (Piece Lists): Keep lists or arrays of all pieces on the board, with each element holding the square its piece occupies, so that move generation loops over pieces directly.
+- **Piece-Sets** (Piece Sets): Hold one bit per piece in a word for each side, where each bit stands for an index into a piece list, so that a square is found by one more indirection.
+- **Pieces versus Directions**: Generate moves either for each piece in turn or for each ray direction on sets of pieces together, then split targets into captures and quiet moves.
+- **Pieces versus Directions: Directions**: Compute target sets per direction for whole sets of pieces with shifts and fills, so each target square maps to one source square.
+- **Pieces versus Directions: Hybrid**: Combine both generation styles, such as direction-wise sets for all pawns and piece-wise attack lookups for the other pieces.
+- **Pieces versus Directions: Piece by Piece**: Loop over the pieces, look up the attack set of each from its square, and intersect it with enemy pieces for captures and empty squares for quiet moves.
+- **Population Count** (popcount, Hamming weight, sideways sum): Count the set bits of a bitboard, for example to measure mobility from attack sets, with a hardware instruction or a software routine.
+- **Population Count: Bit-by-Bit Loop**: Add the bits of a bitboard one at a time in a loop over every bit position.
+- **Population Count: Brian Kernighan's way**: Clear the lowest set bit in a loop and count the passes until the bitboard is empty, so the cost follows the number of set bits.
+- **Population Count: Cardinality of Multiple Sets**: Count several bitboards together by reducing them to odd and majority sets with xor and and, so fewer population counts are needed.
+- **Population Count: Empty or Single?**: Test whether a bitboard is empty, holds exactly one bit, or holds more than one bit, with comparisons and a bit reset instead of a full count.
+- **Population Count: HAKMEM 169**: Add counts of three-bit groups instead of two-bit groups, then sum the groups by taking the result modulo a constant.
+- **Population Count: Hamming Distance**: Count the bits in which two words differ, by applying a population count to their xor.
+- **Population Count: Lookup**: Split the bitboard into bytes or words, and sum the counts read from a precomputed table indexed by each part.
+- **Population Count: Piece Attacks Count**: Count the attacked squares of a king, knight or one line of a slider with a byte lookup, after mapping the scattered bits into one byte.
+- **Population Count: Popcount as log2 of LS1B**: Get the bit index of the lowest set bit by isolating it, subtracting one and counting the bits that remain.
+- **Population Count: Pre-calculated Mobility**: Store a population count of attack sets, optionally weighted toward the center, in tables indexed like attack lookups, as a rough mobility estimate.
+- **Population Count: SWAR-Popcount** (SWAR): Add bit counts in parallel inside one register, from pairs to nibbles to bytes, and then sum the bytes by shifts or one multiplication.
+- **Quad-Bitboards**: Keep a vector of four bitboards processed together with SIMD registers, for example as a compact board definition or for parallel fills.
+- **Quad-Bitboards: As Board-Definition**: Store the board as four bitboards, where the bits at one square across the four boards form a nibble that codes the piece or an empty square.
+- **Quad-Bitboards: As Sliding Piece Generators**: Run the parallel prefix fill on a quad-bitboard, so several sets of sliders and kings propagate along one direction in a single pass.
+- **Ray Attacks with Blocker Scan**: Generate sliding attacks ray by ray from tables of ray attacks on an empty board. Intersect each ray with the occupancy, find the nearest blocker with a bit scan, and remove the squares behind it.
+- **Ray Attacks with Blocker Scan: All Rays in One Pass**: Get all rays of a rook or bishop in one pass. Look up the combined attack set on an empty board, add the outer bits to the occupancy, and clear the squares behind the nearest blockers.
+- **Retrograde Analysis**: Solve positions for optimal results by backward induction from known outcomes, stepping from terminal positions to their predecessor positions.
+- **Reverse Bitboards**: Maintain a second occupancy bitboard in reversed bit order, so the xor-subtraction trick yields attacks in both ray directions.
+- **Rotated Bitboards**: Keep rotated copies of the occupancy, updated on make and unmake, so the bits of a file or diagonal are adjacent and index an attack table.
+- **Rotated Indices**: Keep an array of index values, one per rank, file and diagonal, updated incrementally on make and unmake, so attacks need only table lookups.
+- **SBAMG** (Subtraction based Attack Mask Generation): Subtract a multiple of the nearest blocker in the negative ray from the line occupancy, then xor with the occupancy, to get attacks along a line.
+- **SEE - The Swap Algorithm** (SEE, Static Exchange Evaluation): Build a swap list of capture results on one square by taking the least valuable attacker of alternating sides, then negamax the list.
+- **SEE - The Swap Algorithm: Traversal of To-Attacks**: Pick the least valuable piece from an attacker set by scanning the piece bitboards in order of value, returning a single-bit set or empty.
+- **Sherwin Bitboards**: Collect the occupied squares on the rays of a slider rank by rank, use one table to get an index, and a second table to get the attack set.
+- **Shifted Bitboards**: Compute slider attacks with a long sequence of shifts and masks of the occupancy, using no large tables.
+- **SIMD Techniques**: Use the vector instruction that moves the top bit of each byte into an integer, to map file or diagonal occupancy to consecutive bits.
+- **SISSY Bitboards** (Split Index Super Set Yielding): Look up attack sets rank by rank from the rank occupancy, and intersect these supersets, to get all ray directions of a slider in one run.
+- **Sliding Piece Attacks: Move targets**: Turn attack sets into move targets by intersecting with enemy pieces for captures and with empty squares for quiet moves.
+- **Sliding Piece Attacks: Multiple Sliding Pieces**: Run a fill in each ray direction on a set of sliders, keeping directions disjoint so each target bit maps to one source square.
+- **Sliding Piece Attacks: Tinker's Approach**: Serialize the empty-board attack targets of a slider, and test inside the loop whether the squares between origin and target are empty.
+- **Square Attacked By**: Find which pieces attack a square, or whether a side attacks it, by looking up attacks from that square and intersecting with piece sets.
+- **Square Attacked By: Any Attack by Side**: Answer whether a side attacks a square with a boolean result that returns as soon as one attacker is found, for example in a check test.
+- **Square Attacked By: Attacked by Piece on Square**: Look up in a table, by piece code and square difference, whether a piece on one square attacks another, and test the blockers with the occupancy.
+- **Square Attacked By: By all Pieces** (super-piece): Place a super-piece on the target square, look up every piece type's attacks from there, and intersect each with the matching pieces.
+- **Square Attacked By: In Between**: Test whether the squares between a from and a to square are empty, by a table of squares between two squares and the occupancy.
+- **Square Attacked By: Legality Test**: Check whether a move taken from the hash table or a killer slot is pseudo-legal, using attack lookups instead of generating all moves.
+- **Square Mapping Considerations**: Choose how the squares of the board map to the bits of a bitboard, covering bit order, byte order, and the rank-major or file-major layout.
+- **Square Mapping Considerations: Little-Endian File-Rank Mapping**: Number squares with the rank in the low bits and the file in the high bits, so each file occupies eight consecutive bits.
+- **Square Mapping Considerations: Little-Endian Rank-File Mapping**: Number squares with the file in the low bits and the rank in the high bits, so each rank occupies consecutive bits.
+- **Subtracting a Rook from a Blocking Piece** (o^(o-2r)): Subtract twice the slider bit from the occupancy and xor the result with the occupancy, so the borrow marks the attacked squares up to the blocker.
+- **Table-driven Move Generation**: Walk linked lists of precomputed targets, with list heads chosen by piece type and origin square, to generate moves without board scans or ray loops.
+- **Table-driven Move Generation: Butterfly Tables**: Index arrays by piece kind, origin square and target square, giving the next position on an empty square and the next direction after a blocker.
+- **Table-driven Move Generation: Conditional Linked List**: Chain move nodes with two next references, one for an empty target square and one for an occupied one, to traverse rays with few branches.
+- **Table-driven Move Generation: Dense Index List**: Pack the move nodes into integers with two indices and a target square, and pick the next index by a shift amount coded in the piece bits.
+- **The Switch Approach**: Use generated code that switches on the masked relevant occupancy bits to return precomputed attack constants directly.
+- **Titboards** (Titboard): Convert the occupancy of one line for each side to ternary digits and add them, to index a table that lists reachable squares without bitscans.
+- **Unfree Pawns (Bitboards)** (Closed Pawns, Unfree Pawns): Find pawns that have an opposing pawn ahead on their file, by intersecting the pawn set with the opposing front spans.
+- **Vector Attacks**: Treat the difference of two squares as a displacement vector, and use it to index tables that tell whether and along which direction one square attacks another.
+- **Vector Attacks: Destination-Source**: Test whether a sliding piece attacks a target square by taking the ray increment from the displacement between the squares, which is the reverse of the ray direction, and walking it.
+- **Vector Attacks: Increment Vectors**: Store for each displacement the index step to repeat along the line from one square toward the other, so that a slider path is walked to test for blockers.
+- **Vector Attacks: Ray Vectors**: Store for each displacement the unit step of the ray that joins the two squares, or nothing if they are not on one line.
+- **Vector Attacks: Source-Destination**: Generate sliding piece moves from a from square by stepping along a direction increment until a non-empty square is met, then testing whether it holds an opponent piece.
+- **Vector Attacks: Superimposed Lookup**: Overlay the board on a larger displacement table, centered on a square, so that one table serves every origin square.
+- **Vector Attacks: Vector as Index**: Use the index difference of two squares as an offset into a table of properties of that displacement, such as distance, ray membership or step direction.
+- **Vector Attacks: Vector Boards**: Lay out the board in a wider array so that the index difference of two squares keeps their rank and file difference, giving each displacement a unique index.
+- **X-ray Attacks (Bitboards)** (X-ray): Find squares a slider attacks through other pieces on its line, as used for pins, discovered attacks and exchange evaluation.
+- **X-ray Attacks (Bitboards): Blockers by Targets**: Fill from the targets in the opposite direction and intersect with the slider fill, to find the blockers between sliders and targets.
+- **X-ray Attacks (Bitboards): Modifying Occupancy**: Intersect attacks with chosen blockers, remove those blockers from the occupancy, attack again, and take the xor of both results.
+- **X-ray Attacks (Bitboards): Multiple Sliders**: Intersect the per-direction fill attacks of a slider set with the wanted blockers, then fill again from that intersection.
+- **X-ray Attacks (Bitboards): X-rays with one Lookup**: Precompute attacks that lie behind the nearest blocker on a line, so one table lookup gives the x-ray set through any blocker.
+
+## Search
+
+- **ABDADA**: Search in parallel with all threads starting at the root, and mark in each transposition table entry how many threads are inside that node. Search the eldest move, then moves no other thread is searching, then the rest.
+- **Alpha**: The lower bound of the search window: the score the side to move is already assured of. A node must score above it to change the result of its parent.
+- **Alpha-Beta** (AB): Search the game tree by minimax while passing a window of bounds down, and stop examining a node's remaining moves once its score falls outside the window.
+- **APHID**: Build work lists for helper processes from repeated shallow searches of the upper tree. Mark guessed scores as uncertain, and repeat the root search until its result rests on certain scores.
+- **Aspiration Windows**: Start the root search with a narrow alpha-beta window around the previous iteration's score, and widen it and search again when the result falls outside.
+- **Aspiration Windows: Gradual Widening**: After a root search fails high or low, enlarge the aspiration window by a growing step on that side and search again, instead of jumping to the full window.
+- **B***: Keep an optimistic and a pessimistic value for each node of a tree grown in memory, and stop when one root move's pessimistic value reaches the optimistic values of the others.
+- **B*: Probability based Search** (PB*): Drive the search by the probability that a leaf reaches a target value that would change the move at the root, using a real value and an optimistic value per node.
+- **B*: Threats**: Obtain an optimistic value for a node by letting the opponent pass and then searching, so that threats against the side to move guide where the search goes deeper.
+- **BCH Hashing**: Build position keys from a linear error-correcting code, so that keys of different positions differ in many bits.
+- **Best-First**: Keep nodes in a priority queue ranked by promise, and expand them in that order instead of level by level.
+- **Best-First Minimax Search** (BFMMS): Repeatedly select the leaf with the highest backed-up score, add its children to a tree in memory, score them with a shallow alpha-beta search, and back the scores up.
+- **Beta**: The upper bound of the search window: the score the opponent is already assured of elsewhere. A node that returns a score at or above it is cut off.
+- **Beta-Cutoff** (Beta-Cut): Stop searching the remaining moves of a node when a score reaches or exceeds beta, since one refutation is enough. Good move ordering tries the refutation ahead of the other moves.
+- **Bound**: A limit on a score past which any change of the score leaves the search tree unchanged. A lower bound and an upper bound are the two forms.
+- **Branching Factor**: Measure how many child nodes a node has, as an average over a search, to describe the growth of the tree from one depth to the next.
+- **Branching Factor: Effective Branching Factor** (EBF): Measure the ratio of node counts between consecutive iterations of iterative deepening, to describe how quickly the search effort grows with depth.
+- **Branching Factor: Mean Branching Factor**: Divide the count of all nodes by the count of non-terminal nodes, as a measure of the branching of a search.
+- **Brute-Force** (Type A Strategy): Search every legal move at every node up to a fixed depth, and apply the evaluation only at the leaves.
+- **Centipawns** (cp): Score unit that is a hundredth part of a pawn. Store scores as fixed-point integers in this unit, in a width that fits hash table entries and avoids overflow when scaling.
+- **Conspiracy Number Search** (CNS): Grow a tree in memory by expanding leaves so as to maximize the number of leaf values that would have to change to alter the root value.
+- **Conspiracy Number Search: CCNS** (Controlled Conspiracy Number Search): Search by conspiracy numbers with targets: each node gets a goal of conspiracy number, split over its successors, and the root counts the leaves that must change to alter its move.
+- **Conspiracy Number Search: PCCNS** (Parallel Controlled Conspiracy Number Search): Share the controlled conspiracy number search among processors in an employer and worker scheme, splitting the targets among them and merging their results into one tree.
+- **Conspiracy Numbers** (CNS): Count, for each node, the fewest leaves whose values must change to alter the root value, and expand the tree until a change at the root is unlikely.
+- **Contempt Factor**: Assign a draw score that depends on the estimated strength gap to the opponent, so the engine avoids draws against a weaker side and accepts them against a higher-rated side.
+- **Depth Reduction R**: Subtract a reduction amount from the remaining depth when searching a node with a shortened search, as in a null move search.
+- **Depth Reduction R: Variable Reduction**: Make the reduction amount a function of the remaining depth, so deeper searches reduce by more than shallow ones.
+- **Depth-First** (DFS): Explore each line to its limit before trying its siblings, so memory holds only the current path and the nodes beside it.
+- **Depth: Draft versus Ply-Index**: Pass the draft left before the horizon separately from the ply index, so extensions and reductions change the draft while the ply index grows by one.
+- **Depth: Fractional Plies**: Measure remaining depth in fractions of a ply, so extensions and reductions can be applied in amounts smaller than one full ply.
+- **Depth: Selective Search Depth**: Record the greatest ply reached by any node of an iteration, and report it as a selective depth beside the nominal depth.
+- **Dynamic Programming**: Solve a problem by storing the results of its subproblems and reusing them when the same subproblem recurs.
+- **Dynamic Tree Splitting** (DTS): Share the search tree among threads on one machine. Busy threads publish their tree state in shared memory, and an idle thread picks one to join at a split point.
+- **Enhanced Transposition Cutoff** (ETC): Before searching the moves of a node, probe the table for the position after each move, and cut off at once if any entry proves a beta cutoff.
+- **Exact Score**: Treat the score of a node as exact when alpha was raised and the score stays below beta, which marks a node of the principal variation.
+- **Fail-Hard**: Clamp the value a search function returns to the window, so every returned score lies between alpha and beta, including mate and draw scores.
+- **Fail-High**: A search result where the score reaches or exceeds beta, so the node is cut off and its remaining moves are skipped.
+- **Fail-Low**: A node or root search whose score does not exceed alpha. The returned score is then only an upper bound, and a root search with an aspiration window needs a wider window.
+- **Fail-Soft**: Return a score that may lie outside the window: an upper bound below alpha at nodes where every move fails low, or a lower bound above beta at cut nodes.
+- **Frontier Nodes** (Frontier Node): Interior nodes whose children are all leaf nodes, at the last remaining depth. Futility pruning acts at these nodes.
+- **Graph History Interaction** (GHI): Handle the case where the same position gets a different score depending on the path of moves that reached it, as with repetition draws and stored table scores.
+- **Hash Table** (Hash Map): Associate inputs such as positions with values by turning each input into an array index with a hash function, with a rule for collisions and for overwriting entries.
+- **Hash Table: Minimal Perfect Hashing**: Map a known set of inputs to a gap-free array with a distinct slot per input, as used to index bit scans and precomputed move lists.
+- **Hash Table: Perfect Hashing**: Map a set of keys known in advance to table slots with no collisions, even if the array has gaps, as in lookup of sliding attacks by masked occupancy.
+- **Horizon Effect: Crossovers**: At the end of the lookahead, extend the search for positions where pieces are still under attack, to a greater depth for those positions only.
+- **Horizon Node**: A node at remaining depth zero, where quiescence search starts. The stand pat score may cut it off, and otherwise captures or checks are searched.
+- **Improving**: Track whether the static evaluation at a node is higher than it was two plies earlier, and use that flag to change how hard pruning and reduction rules apply.
+- **Improving: Dynamic Improving**: Keep a smoothed improving rate that adds up differences between static evaluations of earlier turns, so pruning and reduction rules scale with it instead of using a flag.
+- **Integrated Bounds and Values** (IBV): Put a node's value and its bound flag into one number on a single scale, so that exact values, lower bounds and upper bounds compare directly.
+- **Integrated Bounds and Values: Representation**: Encode an exact value, a lower bound and an upper bound as three adjacent numbers on one scale, so that negating a bound gives the opponent's view.
+- **Interior Node** (Interior Nodes): A node that gets its value from backing up the values of its successors. It is neither a leaf nor a terminal node.
+- **Iterative Deepening** (ID): Search the root to depth one, then two, and onward, reusing the results of each iteration to order moves in the next and to stop on time.
+- **Iterative Search**: Write the search as a loop on a single level of the call stack, with an explicit stack of node data in place of recursive calls.
+- **Iterative Search: Goto**: Give up recursion for jumps to labels inside one search function, with a stored return address per node on an explicit stack, selected by a switch or branch table.
+- **Iterative Search: Switch**: Give up recursion for a state machine in one search function, where macros hide the switch on a saved state per node, driven by a loop over an explicit stack.
+- **Jamboree**: A parallel Scout search: search the eldest child, then test the remaining children in parallel with null windows, and search sequentially any child whose test fails.
+- **Lazy SMP**: Run several search threads from the same root with almost no coordination, and let them cooperate only through a shared transposition table.
+- **Lazy SMP: Thread Voting**: Choose the final move by letting each search thread vote for its top move, weighted by criteria such as the thread's depth and its score against the worst thread score.
+- **Leaf Node** (Leaf Nodes): A node with no successors in the search: either a terminal node, or a node at the depth limit that gets a heuristic value from the evaluation.
+- **Lower Bound**: A stored or returned score that says the true value is at least this number, as left by a node that failed high.
+- **Mate Search**: Search only for forced checkmates, with no evaluation function, using pruning and detection rules specific to mating lines.
+- **Mate Search: Interior Nodes Recognizers**: Detect inside the tree positions whose outcome is already known to a mate search, such as a mate at a glance, a blockage or a perpetual check, and stop searching them.
+- **Material Hash Table**: Cache the material value of each material constellation in a table, including imbalance and insufficient material, so it is not recomputed.
+- **MCαβ** (Monte-Carlo Alpha-Beta): Grow a tree of Monte-Carlo type, but let the playout phase of each iteration run a shallow alpha-beta search to produce the score that is backed up.
+- **Millipawns** (mp): Score unit that is a thousandth part of a pawn. Store scores as fixed-point integers in this unit to give the evaluation a finer grain.
+- **Minimax**: Pick the move whose worst-case outcome is highest for the mover, by scoring leaves and propagating the maximum at own nodes and the minimum at opponent nodes.
+- **Monte-Carlo Tree Search** (MCTS): Grow a tree in memory by repeating selection of a leaf, expansion, simulation of a game to its end, and back-propagation of the result.
+- **Monte-Carlo Tree Search: Playouts by NN**: Take the value of a tree search leaf from a neural network that evaluates the position, in place of a random playout.
+- **Monte-Carlo Tree Search: Pure Monte-Carlo search**: Judge each root move by the average result of many random games played from it, with no tree grown below the root.
+- **MTD(f)** (MTD(n, f)): Find the minimax value by a sequence of null-window alpha-beta calls that use the transposition table, starting from a guess of the value and moving the bounds until they meet.
+- **NegaC*** (C*): Find the root value by bisecting the score range: each step calls a fail-soft alpha-beta with a null window at the midpoint and moves the lower or upper bound to the returned score.
+- **Negamax**: Write minimax with one function for both sides, negating the child's score and swapping the window, so the same code serves each player.
+- **NegaScout**: Search the opening move of a node with a full window and every later move with a null window, then re-search with a wider window when a later move beats alpha.
+- **Node Types**: Classify each node as PV, cut or all by the kind of score it will return, and use the class to decide how it is searched.
+- **Node Types: All-Nodes** (Type 3 nodes): A node where every move fails to raise alpha, so all moves are searched and the node's score is an upper bound.
+- **Node Types: Cut-Nodes** (Type 2 nodes): A node where one move produces a beta cutoff, so only that move and the moves tried before it are searched, and the score is a lower bound.
+- **Node Types: PV-Nodes** (Type 1 nodes): A node whose score falls inside the window, so it is an exact value on the principal variation and all its moves are searched.
+- **Nodes per Second** (NPS): Measure search speed as nodes visited per unit of time. The count increments at the search call, the evaluation call or the make move, and the choice changes the figure.
+- **Opponent Model Search**: Search with a model of how the opponent evaluates positions, so that the side to move picks lines that exploit that opponent.
+- **Parallel Search** (Multithreaded Search, SMP Search): Speed up the search by running it on several processors or threads that share memory and work on one tree.
+- **Parallel Search: ABDADA** (Alpha-Bêta Distribué avec Droit d'Aînesse): Run loosely synchronized threads on a shared hash table where each entry also counts the processors searching that node, so other threads defer such moves.
+- **Parallel Search: Distributed Search**: Spread one search over several machines, each with its own memory, exchanging work and results through messages.
+- **Parallel Search: Dynamic Tree Splitting (DTS)** (DTS): Let idle threads ask busy threads for work, so that a thread's tree is split dynamically at points chosen as the search runs.
+- **Parallel Search: Principal Variation Splitting (PVS)** (PV Splitting): Search along the principal variation, and once the bound of its node is known, run the other moves of the nodes on that path on different threads.
+- **Parallel Search: Semaphores**: Protect shared memory from simultaneous writes by a flag that a processor must acquire before the access, such as a spinlock that rereads the flag until it is free.
+- **Parallel Search: Threads vs. Processes**: Use the extra processors either through threads that share all memory, or through processes that share only memory set aside for it.
+- **Parallel Search: YBWC and Jamboree** (YBWC, Young Brothers Wait Concept, Jamboree Search): Search the leading sibling of a node alone, and only then spawn the remaining siblings for parallel search, since that move may cut off or tighten the bounds.
+- **Path-Dependency**: Handle the case where a position receives different values by the sequence of moves that reached it, such as through repetition, search depth or move order.
+- **Pondering** (Permanent Brain): Keep searching on the opponent's time, so that work done while waiting is reused when the move is played.
+- **Pondering: Considering all Moves**: Spread the opponent's thinking time over all of the opponent's replies, searching each position that could arise.
+- **Pondering: Considering predicted Move**: Search the position after the move the engine expects the opponent to play, and keep the result if the guess is right.
+- **Pre Frontier Node** (Pre Frontier Nodes): Nodes directly above the frontier nodes, one step further from the leaves. Extended futility pruning acts at these nodes.
+- **Principal Variation** (PV): The sequence of moves for both sides that the search rates highest, collected during the search and reported as the line the engine expects.
+- **Principal Variation Search** (PVS, NegaScout): Search the leading move of a node with the full window, and search later moves with a zero-width window, re-searching one only if it beats alpha.
+- **Principal Variation: Multiple PVs** (MultiPV): Search and report several top lines at the root, by excluding the moves of lines already found from each further search.
+- **Principal Variation: PV-List on the Stack**: Give each search call a local list of moves for the principal line, and copy the child's line into it when a new top move is found.
+- **Principal Variation: Separate PV TT**: Keep a second small table only for principal variation nodes, so their entries are not overwritten by the main table's overwrite rule.
+- **Principal Variation: Transposition Table**: Recover the principal variation after a search by following the stored moves from the root position through the table.
+- **Proof-Number Search** (PNS, Pn-Search, PnS): Expand the leaf of an and-or tree that is part of the smallest set of nodes whose proof or disproof settles the root, tracking proof and disproof numbers.
+- **Proof-Number Search: Depth First** (df-pn, PN*): Turn proof-number search into an iterative-deepening search that goes depth-wise, so that memory use stays low and the transposition table holds the proof numbers.
+- **Proof-Number Search: Parallel PNS**: Run proof-number search on several processors that work on the same tree.
+- **Proof-Number Search: PDS** (Proof-number and Disproof-number Search): Search a proof-number tree depth-wise, using both proof numbers and disproof numbers as thresholds that decide when to leave a node.
+- **Proof-Number Search: PDS-PN**: Run a depth-wise search with proof and disproof numbers at the upper level of a tree, and a proof-number search that expands the promising leaf at the lower level.
+- **Proof-Number Search: Pn²** (Pn2): Use a second, smaller proof-number search in place of the evaluation of a leaf, and discard its tree after it returns.
+- **Quiescence Search** (QSearch): At the depth limit, keep searching only forcing moves such as captures until the position is quiet, then apply the evaluation.
+- **Quiescence Search: Checks**: In the quiescence search, search all evasions when in check without standing pat, and optionally generate checking moves after the captures.
+- **Quiescence Search: Limiting Quiescence**: Keep the quiescence search small by ordering captures by victim and attacker, skipping moves with a losing static exchange value, and applying delta pruning.
+- **Quiescence Search: Standing Pat**: In the quiescence search, take the static evaluation as a lower bound on the node's score, and cut off if it already reaches beta.
+- **Quiescent Node** (Quiescent Nodes): A node below the nominal depth limit, where quiescence search runs. The stand pat score may end it at once, and otherwise captures or checks are searched.
+- **Repetitions**: Detect that a position has occurred before on the game path or in the search path, and score it as a draw.
+- **Repetitions: Assigning Draw Score**: Return a draw score for a position that repeats on the search path, in place of searching it further.
+- **Repetitions: Dedicated Hash Table**: Index a small separate table by the low bits of the hash signature, raise the count when a position is entered, and read a nonzero count as a possible repetition.
+- **Repetitions: List of Keys**: Keep the hash signatures of positions on the game path in a list, and compare each new position's signature against the list to find a repetition.
+- **Repetitions: Repetition of Moves**: Detect repetition by scanning the list of reversible moves back from the current position and checking whether the moves cancel out in pairs.
+- **Repetitions: Transposition Table**: Mark a table entry as open when its position is probed, and clear the mark when the node returns, so meeting an open entry signals a repetition.
+- **Score: Draw Scores**: Return a score for a drawn position, such as zero, zero shifted by the distance in plies from the root, or a contempt value that favors or avoids draws.
+- **Score: Fixed Point**: Store scores as integers with an implied unit, such as a fraction of a pawn, so search and evaluation use integer arithmetic.
+- **Score: Floating Point**: Store scores as floating point numbers, so the evaluation can use real-valued arithmetic without a scaling unit.
+- **Score: Mate Scores**: Encode a forced mate as a very large score that includes the distance to mate, so the shortest mate is preferred.
+- **Score: Score Types**: Encode the bound type and the value of a score in one integer, so a score also says whether it is exact, a lower bound or an upper bound.
+- **Scout**: Test whether a later move beats the leading move with a zero-width window, and search it with the full window only if it does.
+- **Search: Best-First Search**: Expand the leaf with the highest promise in the whole tree next, rather than finishing one line of play before the next, keeping the tree in memory.
+- **Search: Depth-First Search** (DFS): Follow each line of play to its end before trying the next alternative, so memory holds only the current path.
+- **Shared Hash Table**: Let all search threads read and write one transposition table, so that results from one thread help the others.
+- **Shared Hash Table: Lock-less** (Xor, Checksum): Store each table entry with its position hash combined with its data by exclusive or, or with a checksum, so a torn read fails the check without a lock.
+- **Shared Hash Table: Locks**: Guard table entries with locks around reads and writes, and choose the granularity of the lock to balance overhead against waiting.
+- **SSS* and Dual*** (SSS*, Dual*): Search by a list of active nodes sorted by merit, in an order over partial solution trees guided by bounds; the dual version inverts the list order and the max and min steps.
+- **Terminal Node** (Terminal Nodes): A leaf node with a fixed game value such as win, loss or draw, as at checkmate or stalemate. Repetition, the fifty-move rule and insufficient material can be treated alike.
+- **Transposition Table** (TT, hash table): Store the result of each searched position under its hash signature, so a later visit by another move order reuses the score and move.
+- **Transposition Table: Address Calculation**: Compute the table index from the hash signature, by a modulo or a bit mask, so the low bits select the slot.
+- **Transposition Table: Aging**: Tag each table entry with the search that stored it, so entries from earlier searches are overwritten before entries from the current search.
+- **Transposition Table: Always Replace**: Overwrite the table slot with the new entry whenever the slot is already occupied, without comparing the old entry to the new one.
+- **Transposition Table: Bucket Systems**: Group several entries into one bucket addressed by the hash index, and choose the entry to overwrite among them on a store.
+- **Transposition Table: Depth-Preferred**: Keep the entry searched to the greater depth when two positions compete for a slot, and overwrite the other.
+- **Transposition Table: Hash functions**: Map a position to a fixed-width signature, so that a table lookup can recognize the position again.
+- **Transposition Table: Hash Move**: Store the cutoff or top-ranked move of a node in the table, and search that move before the others when the position is met again.
+- **Transposition Table: Index Collisions**: Two positions with different signatures map to the same table index, so the entry stores part of the signature to tell them apart.
+- **Transposition Table: Key Collisions**: Two positions with the same stored signature share an entry, so a probe can return a wrong result, and a stored move is checked for legality.
+- **Transposition Table: Priority by Move Ordering Position**: Rank table entries for overwriting by the rank of their move in the move order, so entries that took the deepest search to find are kept.
+- **Transposition Table: Priority by Searched Nodes Count**: Rank table entries for overwriting by the number of nodes searched below them, so entries that were costly to compute are kept.
+- **Transposition Table: Replacement Strategies**: Decide which entry to keep when a new position maps to an occupied table slot, using rules based on depth, age or entry type.
+- **Transposition Table: Table Entry Types**: Tag each stored score as exact, lower bound or upper bound, so the later probe knows how the score may cut off the search.
+- **Transposition Table: Transposition Table Cutoffs**: Return the stored score at once when the probed entry is deep enough and its bound type lets the score decide the window.
+- **Transposition Table: Two-tier System**: Give each index two entries, one chosen by a depth rule and one that is overwritten on every store, so a slot holds both a deep and a latest result.
+- **Type B Strategy**: Search only a selected subset of plausible moves at each node, chosen by a heuristic, rather than all legal moves.
+- **UCT** (Upper Confidence bounds applied to Trees): Choose the child to descend in a Monte-Carlo tree by its win ratio plus an exploration term that is large for rarely visited moves.
+- **UCT: PUCT**: Choose the child to descend by its value plus an exploration term weighted by a prior from a predictor such as a policy network.
+- **UCT: RAVE** (Rapid Action Value Estimation): Modify the exploitation part of the selection formula with statistics for a move gathered over all simulations that contain it, to speed up learning at low visit counts.
+- **Upper Bound**: A stored or returned score that says the true value is no higher than this number, as left by a node that failed low.
+- **Window** (Alpha-Beta window): The open interval between alpha and beta in an alpha-beta search. Only scores strictly inside it are exact, and a null window yields only a bound.
+- **Young Brothers Wait Concept** (YBWC): In parallel alpha-beta search, finish the eldest child of a node before giving its later children to other threads, so that no thread searches children a cutoff would remove.
+- **Zobrist Hashing**: Give each piece on each square, the side to move, the castling rights and the en passant file a random number, and combine them by exclusive or into a position hash.
+- **Zobrist Hashing: Initialization**: Fill a table with pseudorandom numbers, one per piece on each square, one for the side to move, some for castling rights and some for the en passant file.
+- **Zobrist Hashing: Linear Independence**: Judge the quality of a set of Zobrist numbers by whether a small subset of them combines by exclusive or to zero, not by their Hamming distance.
+- **Zobrist Hashing: Runtime**: Update the position hash by exclusive or of the numbers of the changed features when a move is made or unmade, using that the operation undoes itself.
+
+## Selectivity: pruning, reductions and extensions
+
+- **AEL-Pruning**: Pick a bound from razoring, extended futility or futility margins by distance to the horizon, else use adaptive null move pruning, and skip moves whose material swing leaves the score at or below alpha.
+- **Botvinnik-Markoff Extension**: Extend the search when the threat move found by the null move search repeats on consecutive turns of the same side, which marks a serious threat.
+- **Capture Extensions**: Extend the search after a capture, limited to recaptures, to PV nodes or to captures that restore the material balance, to reduce horizon effects.
+- **Capture Extensions: History-Gated Recapture**: In a PV node, extend a move that captures the piece that just moved when its capture history score is high.
+- **Captures: Capture Generation**: Generate only capturing moves, as quiescence search needs; mailbox boards use a blocker loop along each ray, and bitboards intersect attack sets with the opponent pieces.
+- **Check Extensions**: Extend the search when a move gives check or when the side to move must evade check, since the replies are few and the line is forcing.
+- **Delta Pruning**: In quiescence search, skip a capture when the captured piece value plus a safety margin cannot raise alpha, and switch the test off in late endgames.
+- **Double Null Move**: Allow two null moves in a row inside null move pruning, so a zugzwang is recognized when the second null move refutes the earlier one.
+- **Enhanced Forward Pruning**: Apply forward pruning in null-window searches at both Cut and All nodes, returning beta on a cutoff, with re-search and table-storage rules so a mistaken prune cannot change the principal variation.
+- **Extensions**: Increase the remaining depth of selected moves, such as checks or recaptures, so forcing lines are searched deeper before the horizon.
+- **Extensions: Fractional Extensions**: Count depth in units finer than a ply, so several small extensions or reductions add up and change the searched depth only when they sum to a whole ply.
+- **Extensions: Non-reductions**: Use the conditions that trigger an extension to exempt a move from depth reduction instead of lengthening its search.
+- **Fail-High Reductions** (FHR): At expected Cut nodes in quiet positions where static evaluation minus a threat estimate reaches beta, search to a shallower depth.
+- **Futility Pruning**: Skip a move at a node near the horizon when static evaluation plus a safety margin cannot reach alpha, while keeping captures, checks, and nodes in check or near mate scores.
+- **Futility Pruning: Deep Futility Pruning**: Prune at nodes a few plies from the horizon when static evaluation falls below alpha by the combined values of the opponent's top pieces plus a positional margin.
+- **Futility Pruning: Extended Futility Pruning**: Apply futility pruning at pre-frontier nodes, a ply farther from the horizon than frontier nodes, with a larger margin.
+- **Futility Pruning: Move Count Based Pruning** (Late Move Pruning, LMP): Skip late quiet moves at shallow depth once the number of moves already searched passes a limit that grows with depth.
+- **History Leaf Pruning**: At nodes near the horizon, skip a late quiet move whose history score is below a threshold, unless the node is a PV node, in check or extended.
+- **Internal Iterative Reductions** (IIR): At a node with no hash move, lower the remaining depth of the node before its moves are searched.
+- **Late Move Reductions** (LMR): Search the leading moves of the ordered list at full depth, search later moves at reduced depth, and re-search at full depth when a reduced search beats alpha.
+- **Mate Distance Pruning** (MDP): Bound alpha and beta by the mate scores still reachable from the current distance to the root, and return at once when no shorter mate is possible.
+- **Mate Threat Extensions**: Extend the search when a null move shows that the opponent threatens mate, or when king safety evaluation detects a mate in one near the horizon.
+- **Mate Threat Extensions: Deep-Search Extensions**: Near the horizon, extend when the full-window null move search does not fail high, its score plus a margin is at or below alpha, and static evaluation reaches beta.
+- **Mate Threat Extensions: Threat Extensions**: Extend the search when the null move search shows that the opponent threatens to win material or mate, using a fail-low null move score as the signal.
+- **Multi-Cut**: At expected Cut nodes, search several moves at reduced depth, and return beta without a full search when enough of them fail high.
+- **Multi-Cut: Singular Verification Cutoff**: When the reduced verification search of a singular extension fails high at or above beta, return the score at once, since several moves are expected to fail high.
+- **Null Move Pruning** (NMP, NMH, Null Move Heuristic): Pass the turn, search the null move at reduced depth with a null window, and return the score if it fails high, because a pass seldom beats every real move.
+- **Null Move Pruning: Adaptive Null Move Pruning**: Vary the null move depth reduction R with the remaining depth or with evaluation features, such as the amount of material left.
+- **Null Move Pruning: Beal's NMQS** (NMQS, Null Move Quiescence Search, Generalized Quiescence Search): Use a null move search as a selective layer between the full-width part and the quiescence part of the search, with their depths set in nested loops.
+- **Null Move Pruning: Double Null Move**: Allow two consecutive null moves, one for each side, so that zugzwang positions can be detected inside a null move search.
+- **Null Move Pruning: Influence on Move Ordering**: Record the target square of the move that refutes the null move, and order moves that escape that square earlier; failed null searches also fill the history tables.
+- **Null Move Pruning: Variable NM Bound**: Accept a null move cutoff when the null move score is slightly below beta, with the cutoff bound set to beta less a tempo bonus.
+- **Null Move Pruning: Zugzwang Verification**: When the null move score reaches beta, confirm it with a reduced-depth search that makes no null move before cutting off, to avoid errors in zugzwang positions.
+- **Null Move Reductions**: When a null move search fails high, reduce the depth of the node instead of pruning it, which tolerates zugzwang positions.
+- **One Reply Extensions** (Singular Reply Extensions): Extend the search when the side to move has a single legal reply, such as a check evasion, and bound the extension to avoid endless check-and-reply chains.
+- **Parity Pruning**: Make forward pruning decisions depend on whether the number of plies from the root is odd or even, pruning harder at plies where the engine moves and less at the others.
+- **Passed Pawn Extensions**: Extend the search when a pawn push or pawn capture creates a passed pawn on a rank near promotion, to resolve whether its promotion square is blocked or defended.
+- **ProbCut**: Predict the result of a deep search from a shallow search with a linear model and an error variance, and cut when the shallow score lies beyond the bound by a set confidence.
+- **ProbCut: Multi–ProbCut** (MPC): Extend ProbCut with regression parameters and cut thresholds per game stage and several depth pairs, using internal iterative deepening for the shallow searches.
+- **Pruning**: Remove branches from the search entirely on the assumption that they cannot change the result; forward pruning risks overlooking a relevant line.
+- **PV Extensions** (PVS Extensions): Extend the search along the principal variation, for example when the transposition table returns consecutive PV moves, so the critical line is searched deeper.
+- **RankCut**: Estimate from precomputed statistics the probability that a later move scores higher, and search the remaining moves at reduced depth once it falls below a threshold.
+- **Razoring**: At nodes near the horizon, when static evaluation is at or below alpha, prune the node or search it at reduced depth, on the assumption that the opponent has an improving move.
+- **Razoring: Amir Ban's Definition**: Treat razoring as forward pruning that searches the node at a reduced depth instead of skipping its subtree, which keeps much of the saving at lower risk.
+- **Razoring: Deep Razoring**: Apply razoring at nodes farther from the horizon, on the weaker assumption that the opponent finds a gaining line within a short sequence of moves.
+- **Razoring: Dropping into Q-search**: At expected All nodes near the horizon in a null-window search, when static evaluation is well below beta, run quiescence search and return its score if it confirms the fail low.
+- **Razoring: Limited Razoring**: At pre-pre-frontier nodes, when material plus a margin is at or below alpha, no extension applies and the opponent has enough pieces, reduce the remaining depth instead of pruning.
+- **Razoring: Pre Frontier Nodes**: At pre-frontier All nodes, sort the moves by their static evaluation after making them, and drop the remaining moves once one no longer raises alpha.
+- **Recapture Extensions**: Extend the search when a capture retakes on the same target square, since a recapture is nearly forced.
+- **Reductions**: Lower the remaining depth of selected moves or nodes instead of removing them, so uninteresting branches are searched to a shallower depth.
+- **Reverse Futility Pruning** (RFP, Static Null Move Pruning): Return the static evaluation without searching when it exceeds beta by a margin that grows with depth.
+- **SEX Algorithm** (SEX, Search EXtension): Use a budget instead of the plain depth counter that each move lowers by an amount set by how interesting the move is, using fractional extensions and reductions.
+- **SEX Algorithm: The Measurement of "Interestingness"**: Start the root with a positive search budget, and decrement it at each ply by an amount set by the move category, such as swap-off value or check; stop when it runs out.
+- **Sibling Prediction Pruning**: At frontier nodes, skip quiet non-checking moves that cannot exceed alpha, and optionally stop the move loop at such a move, since the moves are ordered.
+- **Singular Extensions** (SE): Extend a move that scores far above every alternative, found by searching the alternatives at reduced depth with a lowered bound and seeing them all fail low.
+- **Singular Extensions: Hash Move Test**: Run the singular extension test on a hash move whose table entry holds a lower bound or an exact score.
+- **Singular Extensions: Restricted SE**: Apply the singular extension test only to the hash move whose table entry holds a lower bound of sufficient draft.
+- **Type A Strategy**: Search every move to a fixed depth with no selectivity, evaluate the leaf positions, and back the values up by minimax.
+- **Uncertainty Cut-Offs**: At expected Cut nodes below a PV node, stop searching late moves once the promising ones fail to cut, and return an uncertain score flagged for the PV node.
+
+## Move ordering and time management
+
+- **Butterfly Heuristic**: Count how many times each move is tried in the search, whether or not it cuts, in a butterfly board indexed by origin and target square, for use in move ordering.
+- **Chessmaps Heuristic**: Build a vector of square controls, probe a neural network with it and the king locations for the importance of board sectors, and sort quiet moves by the sectors they influence.
+- **Countermove Heuristic**: Store, for each previous move, the quiet reply that caused a beta cutoff, and give that stored reply an ordering bonus when the same previous move occurs again.
+- **Guard Heuristic**: Compute a guard value for each square from the capture strengths of the pieces that attack it, and use the guard values of origin and target squares to order, prune or reduce moves.
+- **History Heuristic**: Keep a table indexed by side, origin square and target square that counts the cutoffs each move caused anywhere in the tree, and order quiet moves by these scores.
+- **History Heuristic: Capture History**: Keep a history table for captures indexed by the moving piece, the destination and the type of piece taken, rewarded on a cutoff and penalized otherwise, and use it to order captures.
+- **History Heuristic: Continuation History**: Score a move by a history table indexed by a move played some plies earlier together with the current move, for one or several ply distances.
+- **History Heuristic: Counter Moves History** (CMH, Follow Up History): Index a history table by the opponent's previous move, so each entry scores replies to that specific move. A follow-up form is indexed by the side's own earlier move.
+- **History Heuristic: History Bonuses** (history gravity): On a beta cutoff by a quiet move, add a depth-dependent bonus to its history entry, with a gravity term that scales the update by the entry's current value and bounds it.
+- **History Heuristic: History Maluses**: When a quiet move causes a cutoff, subtract a penalty from the history entries of the quiet moves searched before it that failed to cut.
+- **Internal Iterative Deepening** (IID): At a node with no hash move, run a reduced-depth search of the same node, and search the move it returns ahead of the others.
+- **Iteration: Fill Algorithms**: Flood-fill on bitboards: feed the propagated set back as input repeatedly, until the flood stops changing or reaches a target set.
+- **Iteration: Move Loop**: Traverse the moves of a node through an iterator or generator that hides move generation, ordering, pruning and bookkeeping behind a next-move call.
+- **Iteration: PRNG** (PRNG): Fill the Zobrist hashing tables with numbers from a pseudo-random number generator, such as a linear congruential generator, a Mersenne twister or a xorshift generator.
+- **Iteration: Recursion to Iteration**: Rewrite the recursive search as a loop with an explicit stack of per-node move iterators, so that jumps stand in for calls and returns.
+- **Killer Heuristic**: Remember the quiet moves that produced a beta cutoff in sibling nodes at the same ply, in a few slots per ply, and order them high in later nodes of that ply.
+- **Last Best Reply** (LBR): Store the reply that scored highest at a node together with the prior move, per ply, and give that reply high ordering priority when the prior move, moving piece, captured piece and move kind all match.
+- **Move List**: Keep moves in arrays: the game moves played so far with the current search path, and the moves generated at each node of the search.
+- **Move List: Game List**: Store the moves played from the initial position to the current root, continued by the variation being searched, in a fixed-size array indexed by half-move.
+- **Move List: Search Lists**: Store the generated moves of all nodes in one shared array with per-ply start and end indices, accessed through an initialize and next-move interface that avoids heap allocation.
+- **Move List: Signature List**: Keep an array of position hash keys parallel to the game list, and use it with the position of the last irreversible move to detect repetitions.
+- **Move Ordering**: Score the moves of a node so that moves likely to cut off are searched ahead of the others, and fetch the next move by selection from the scored list when it is needed.
+- **Move Ordering: Depth and Ply Considerations**: Scale the effort of scoring and sorting moves by the remaining depth and the distance from the root, with more effort near the root.
+- **Move Ordering: Node Type Considerations**: Scale the effort of scoring and sorting moves by the expected node type: much at PV nodes and cut nodes, less at all nodes.
+- **Move Ordering: Ordering in Quiescence**: In the quiescence search, approximate the order of captures for speed, for example by skipping the exchange evaluation for a capture that clearly wins material.
+- **Move Ordering: Root Node Considerations**: Reorder the root moves before each deeper iteration by the subtree size or search time each move needed in the previous iteration, and search the costlier refutations earlier.
+- **Move Ordering: Staged Order**: Order moves in stages: the move from the previous iteration, the hash move, winning and equal captures, killers, quiet moves by history score, and losing captures. Pick each move by selection sort when it is fetched.
+- **MVV-LVA** (Most Valuable Victim - Least Valuable Aggressor): Order captures by the value of the piece taken, highest value ahead, and among captures of the same victim by the value of the capturing piece, lowest value ahead.
+- **Neural MoveMap Heuristic** (NMM heuristic): Rank the moves of a position for ordering with the output of a trained neural network.
+- **Null Window** (Zero Window, Scout Window, Narrow Window): Search with a window whose bounds differ by the smallest score unit, so the result is only a bound that tells whether the score is above or below a given value.
+- **Opening Book**: Look up the position in a stored database of opening lines and play its move, until the game leaves the book and normal search takes over.
+- **Opening Book: Binary**: Store book positions as compact binary records keyed by position hash, with extra data per move, for fast lookup.
+- **Opening Book: Book Playing**: Choose among the book moves of a position, for example by weight or at random, and leave the book when no move is found.
+- **Opening Book: By computing**: Build or extend a book by using an engine to evaluate the positions of a book tree and to decide which lines to rank, stop or expand.
+- **Opening Book: From game collection**: Build a book from a selected set of games by storing all positions up to a depth, and stop using a line whose position occurred too rarely.
+- **Opening Book: Handcrafted**: Create or fine-tune book lines by hand, to steer the game toward chosen openings.
+- **Opening Book: Text**: Store book lines as human-readable text such as FEN or PGN, which an ordinary editor can change but which needs more space and lookup time.
+- **Oracle**: Consult an analysis of the root position to guide search and evaluation, for instance by adjusting piece-square tables, ordering moves, or shifting the score windows of root moves.
+- **Oracle: Pre-processing** (Pre Scan Heuristics): Analyze the root position before the search for weak squares, passed pawns and king safety, and adjust piece-square tables and move scores for the whole search.
+- **Refutation Table**: Store the refutation line found for each root move in a triangular table, and try those lines ahead of other moves in the next iteration of iterative deepening.
+- **Relative History Heuristic**: Order moves by their history score divided by a butterfly score that counts how many times the move was tried, so a move that is rarely available but cuts off is not undervalued.
+- **Relative History Heuristic: Peak History Reduction** (PHR): Track the greatest history score seen, and judge every remaining history score against that peak when ordering or reducing moves.
+- **Static Exchange Evaluation** (SEE): Statically evaluate the series of captures and recaptures on one square after a move, with each side free to stop, to estimate the material gained or lost. Ordering and pruning use the result.
+- **Static Exchange Evaluation: SOMA** (Swapping Off Material Analyzer): Estimate the material count of a position by walking through every possible series of captures without searching, in place of a quiescence search.
+- **Time Management**: Allocate the search time for each move under the game's time control, and decide between iterations or during one when to stop and play the move found.
+- **Time Management: Bronstein Time**: Time control that gives back only the time spent on the move, up to the increment, so the remaining time stays at or below its earlier level.
+- **Time Management: Cyclic Time Controls**: Time control that requires a fixed number of moves within a fixed time period. Allocate time per move from the moves left in the period, and keep a reserve for later moves.
+- **Time Management: Fischer Time**: Time control that adds the full increment after every move regardless of the time used, so the remaining time grows when a move takes less than the increment.
+- **Time Management: Fixed Fraction**: Give each move a fixed fraction of the remaining base time plus a share of the increment.
+- **Time Management: Premature Termination**: Stop the search before the allocated time is used when the result is already clear, such as with one legal move, or when too much of the allocation is spent to complete another iteration.
+- **Time Management: Soft Bound**: Use two time thresholds: an optimum threshold checked between iterations of iterative deepening to decide whether to start another, and a maximum threshold checked during search by node count to force a stop.
+- **Time Management: Sudden Death**: Time control where all remaining moves must be played in the remaining time. Estimate the number of moves still to play, and split the remaining time evenly over them.
+- **Time Management: Time Control with Increment**: Time control that gives extra time for each move made. Allocate from the remaining time plus a share of the increment.
+- **Triangular PV-Table**: Store the principal variation of each ply in an array of shrinking length, and copy the child's variation up when a move raises alpha, so the root ends with the full line.
+- **Triangular PV-Table: Linked List on the Stack**: Reserve the PV storage as a local array in each recursive search call, and pass a pointer to it to the child node, which fills it.
+- **Triangular PV-Table: One-Dimensional Array**: Store the triangular PV-table in one flat array of moves, and compute the start offset of each ply incrementally or by formula.
+- **Triangular PV-Table: Pointer Array**: Keep an array of pointers to full-size PV arrays, one per ply, and swap pointers to propagate a variation instead of copying moves.
+- **Triangular PV-Table: PV in PVS**: Keep a single PV array instead of one per ply, which works when each fail-high result at a PV node is confirmed by an exact re-search.
+- **Triangular PV-Table: Quadratic PV-Table**: Allocate a full-size array of moves for every ply instead of a triangle, which turns indexing into a multiplication by a constant that may be a shift, at the cost of memory.
+
+## Evaluation
+
+- **Asymmetric Evaluation**: Score some terms differently for the side the engine plays than for its opponent, by scaling large terms such as king safety, passed pawns or mobility.
+- **Backward Pawn**: Penalize a pawn that no pawn can defend any longer and whose stop square an enemy pawn controls, so it cannot advance safely.
+- **Bad Bishop**: Penalize a bishop whose mobility is blocked by own pawns, for instance by testing pawns on the squares that restrict it, such as through a table of bitboards indexed by bishop square.
+- **Bishop Pair**: Add a bonus in the material evaluation for a side that holds both bishops, since the two cover squares of both colors.
+- **Bishops of Opposite Colors**: Recognize endings where each side has one bishop and the bishops cover different square colors, and lower the winning chances because the defender can blockade on squares its bishop controls.
+- **Blockade of Stop**: Reduce the bonus of a passed pawn when a piece stands on its stop square, which stops the pawn from advancing.
+- **Candidate Passed Pawn**: Reward a pawn on a file with only enemy pawns that could become a passed pawn by advancing, approximated by counting enemy and own pawns that control the squares on its path.
+- **Center Control**: Reward control or occupation of the central and extended central squares, through piece-square tables and mobility weights.
+- **Color Weakness**: Penalize a side that cannot control the squares of one color, as when it lacks the bishop of that color and its pawns stand on the other color.
+- **Connected Passed Pawns**: Reward passed pawns on adjacent files that protect each other or stand side by side, since they advance together and are harder to blockade.
+- **Connected Pawns**: Reward pawns on adjacent files that stand side by side or protect each other in a chain, with a bonus that grows with their rank.
+- **Connectivity**: Reward protected pawns and pieces by summing, per piece, a value for the piece times a value for its protectors, which favors pawn chains and penalizes loose pieces.
+- **Connectivity: Chess Neighborhood**: Describe each square by the pieces and squares around it, and feed the vector of all neighborhoods to a network as its input.
+- **Connectivity: Distance**: Measure how many moves a piece needs to reach a square over a graph of piece movement, and generalize mobility and connectivity into that one measure.
+- **Control of Stop and Telestop**: Score which side controls the stop square and the squares ahead of a passed pawn up to promotion, since control by a piece can halt the pawn.
+- **Corresponding Squares** (Co-ordinate Squares): Find king squares that stand in mutual zugzwang in a pawn ending by retrograde analysis, then pair the squares so the attacking king takes the opposition.
+- **Corresponding Squares: Algorithm by Moshammer**: Build corresponding-square tables for a pawn ending by retrograde passes over bitboards, one set of defender squares per attacking king square, repeated until no zugzwang changes remain.
+- **Development**: Score the development of minor pieces in the opening, with penalties for pieces on home squares, blocked center pawns, premature queen moves and a tempo balance.
+- **Doubled Pawn**: Penalize two or more pawns of one color on the same file, with a smaller penalty where the pawn structure shows no further weakness.
+- **Doubled Pawn: Crippled Majority**: Lower the value of a doubled pawn that belongs to a pawn majority, because the majority then cannot create a passed pawn.
+- **Draw Evaluation**: Recognize endgames that are drawn despite a material edge, such as insufficient material or known fortress patterns, and scale the score toward zero.
+- **Endgame: Endgame Tablebases**: Probe precomputed databases that hold the exact result of every position of a given small material set, instead of searching or evaluating.
+- **Endgame: Special Knowledge**: Add dedicated evaluation code for endgames that theory covers, such as draw detection, mop-up and blockage detection.
+- **Evaluation Discontinuity**: Avoid jumps in the score when a position crosses between game phases, such as from a boolean endgame switch, so that near positions get near scores.
+- **Evaluation Hash Table**: Cache the full evaluation of a position in a table addressed by a hash of the position, and probe it before evaluating.
+- **Evaluation Patterns**: Match recurring piece and pawn arrangements, such as fianchetto and outposts, and add a bonus or penalty for each.
+- **Evaluation: Linear vs. Nonlinear**: Build the evaluation as a weighted sum of independent features, and add terms of higher order where features interact.
+- **Evaluation: Side to move relative**: Return the score from the point of view of the side to move, so that negamax can use it directly at every node.
+- **Faker**: Treat a pawn that looks like a candidate but faces more enemy sentries than helpers as a false candidate, and give it no candidate bonus.
+- **Fianchetto**: Reward a bishop placed on the long diagonal behind a pawn on the adjacent knight file, especially in front of a castled king.
+- **Game Phases**: Divide the game into opening, middlegame and endgame, or into a numeric phase, so that evaluation terms can change with the stage.
+- **Hanging Pawns**: Evaluate two adjacent pawns on half-open files that protect each other's stop squares but have no pawn protection, as a formation with both weaknesses and breakthrough potential.
+- **Hidden Passed Pawn** (Sneaker): Reward a rammed pawn on the enemy half that can become a passed pawn through a pawn sacrifice.
+- **Holes**: Score squares in the own camp that no own pawn can cover again, as targets for enemy minor pieces, found from the front attack spans of pawns.
+- **Initialization Routine**: Fill distance tables between squares at startup, such as Manhattan and diagonal distance, and scale them per piece type to score closeness to the enemy king.
+- **Isolated Pawn**: Penalize a pawn with no friendly pawn on the neighboring files, with a larger penalty on a half-open file or in the center.
+- **KBNK Endgame**: Drive the lone king toward a corner whose color matches the bishop, using a king-position table or the distance to the nearest such corner, to mate with bishop and knight.
+- **King Centralization**: Reward a king near the center in the endgame, so it can support own passed pawns or stop enemy ones.
+- **King Pawn Tropism**: Score the distance from a king to pawns in the endgame, rewarding closeness to own pawns to support them and to enemy pawns to attack them.
+- **King Safety**: Score how exposed a king is to attack, from the pawns near it, the distance of enemy pieces and the attacks on its surroundings.
+- **King Safety: Attack Units**: Count attacks on the squares around a king into a counter, and use the counter as an index into a table of king attack scores.
+- **King Safety: Attacking King Zone**: Define a zone around the king, count the enemy pieces attacking it and the weight of those attacks, and turn both into a king safety penalty.
+- **King Safety: King Tropism**: Add a bonus for each enemy piece by its closeness to the king, weighted by the type of piece.
+- **King Safety: Patterns**: Detect known dangerous piece and pawn arrangements around the king, such as sacrifices on the king side, and add a penalty for each.
+- **King Safety: Pawn Shield**: Penalize missing or advanced pawns in front of a castled king, more so when an open file lies beside it.
+- **King Safety: Pawn Storm**: Penalize enemy pawns that advance toward the king and threaten to open a file in front of it.
+- **King Safety: Scaling**: Scale the king safety score by the material the attacker has left, so that trading attackers removes the danger.
+- **King Safety: Square Control**: Gather which squares near the king each side controls, from attack tables or from the mobility pass, and score the control.
+- **King Safety: Virtual Mobility**: Temporarily put a queen on the king square, and take her mobility as a measure of how open the king is to sliding attacks.
+- **KPK**: Judge king and pawn versus king endings by rules or table lookup, with interior-node recognizers that mark positions as won or drawn from the king and pawn placement.
+- **KPK: Bitbase**: Look up king and pawn versus king positions in a precomputed table of win or draw bits, indexed by king squares, pawn square and side to move.
+- **KRK**: Mate with king and rook against king by a mop-up evaluation that drives the lone king to an edge and keeps the kings close, along with a shallow search.
+- **Lazy Evaluation**: Split the evaluation into stages, and return the score after the cheap stage when it lies outside alpha and beta by a margin.
+- **Mate at a Glance**: Detect statically in evaluation positions where a side has a mating move, using patterns such as back rank and close queen mates, so the search can return a mate score or see a threat.
+- **Material**: Evaluate a position as the difference of the summed piece values of both sides, from the point of view of the side to move.
+- **Material Tables**: Store precomputed evaluation values indexed by the piece counts of both sides, covering imbalance and insufficient material, cached in a hash table keyed by material.
+- **Material: Insufficient Material**: Detect material sets that cannot force mate and score them as drawn or nearly drawn, by special code or tables.
+- **Material: Other Material Considerations**: Adjust material for combinations of pieces, such as a bonus for the bishop pair, rook and knight values that depend on pawn count, and penalties for unequal trades.
+- **Material: Piece Values**: Assign a numeric value to each piece type, based on its relative worth in exchanges.
+- **Minority Attack**: Push fewer pawns against more enemy pawns on a wing to create a weakness, as in the pawn structure where one side advances its b-pawn against the c-pawn.
+- **Mobility**: Reward the number of moves or reachable squares of each piece, with a weight per piece type.
+- **Mobility: Mobility with Bitboards**: Compute mobility as the population count of a piece's attack set, optionally center-weighted, from precomputed lookup tables.
+- **Mobility: Papa's Entropy**: Multiply the ratio of the side's moves to the opponent's moves by the ratio of controlled squares, and take the logarithm of the product.
+- **Mobility: Progressive Mobility**: Count the squares a piece reaches in two or more moves, using fill routines on bitboards, as a measure of its potential mobility.
+- **Mobility: Safe Mobility**: Count only the squares a piece can reach without being en prise, so that squares under attack add nothing to mobility.
+- **Opening**: Add opening-specific evaluation terms that reward developed minor pieces and castling options, and penalize a premature queen sortie.
+- **Outposts**: Reward a knight or other minor piece on an advanced square that an own pawn defends and no enemy pawn can attack.
+- **Outside Passed Pawn**: Reward a passed pawn on a far edge file in the endgame, since it can draw the enemy king away from the pawns on the other wing.
+- **Passed Pawn** (free pawn, passer): Reward a pawn with no enemy pawn ahead on its own or adjacent files, with a bonus that grows as it advances, possibly from a piece-square table.
+- **Pawn Advantage, Win Percentage, and Elo** (Win Percentage): Map a pawn-unit score to an expected win probability by a logistic curve fitted to game results, to convert between score and rating.
+- **Pawn Center**: Reward pawns that hold the central squares, through pawn piece-square values, raised material values for central pawns or bonuses for pawn formations.
+- **Pawn Chain**: Evaluate pawns on one diagonal that protect each other, with attention to the unprotected base that the opponent can attack.
+- **Pawn Chain: Chain Direction**: Use the direction in which a rammed pawn chain points to decide on which wing the piece attack and king danger lie, and penalize the king on that wing.
+- **Pawn Hash Table**: Cache the pawn-only part of the evaluation, such as pawn structure terms and shield scores, in a table addressed by a hash of the pawn placement.
+- **Pawn Islands**: Count groups of pawns that files without own pawns separate, and penalize each additional island since its pawns are harder to defend.
+- **Pawn Majority**: Reward a side with more pawns than the opponent on one wing, as it can create a passed pawn there, provided the majority has no doubled or backward pawns.
+- **Pawn Race**: Judge a pawn ending where both sides have an unstoppable passed pawn, using promotion distance, whether the new queen gives check, and the position of the kings.
+- **Pawn Structure**: Score the arrangement of pawns, with terms for doubled, isolated, backward and passed pawns and for pawn groups.
+- **PeSTO's Evaluation Function** (PeSTO): Evaluate with only material-valued piece-square tables for opening and endgame, blended by game phase, with table values fitted by a tuning method.
+- **Piece-Square Tables** (PST, PSQT): Give each piece type a value for each square, summed over the pieces and updated incrementally on make and unmake move.
+- **Piece-Square Tables: Multiple Tables**: Keep one set of piece-square tables for the opening and another for the endgame, and interpolate between them by game phase.
+- **Piece-Square Tables: Pre-processing**: Recompute the table values once per search, from the root position, using features of the root position such as pawn structure and king placement.
+- **Protected Passed Pawn**: Add a bonus to a passed pawn that a friendly pawn defends, since it ties the enemy king to the pawn in an ending.
+- **Queen versus Pawn** (KQKP): Evaluate a queen against a pawn on the seventh rank, treating rook and bishop pawns with the defending king nearby as possible draws by stalemate.
+- **Queen versus Pawn: Bishop Pawn on 7th**: Recognize the queen versus bishop-pawn ending on the seventh rank, where the defender can set a stalemate trap, and judge a win only if the attacking king is close enough to help.
+- **Queen versus Pawn: Rook Pawn on 7th**: Recognize the queen versus rook-pawn ending on the seventh rank, where the defender can set a stalemate trap, and judge a win only if the attacking king is close enough.
+- **Returning Bishop**: Remove the development penalty from a bishop that returned to its home square once its king castled, since it defends the king.
+- **Rook Endgame**: Scale down the material balance in endings with rooks and pawns only, as many of them end in a draw even with an extra pawn.
+- **Rook Endgame: KRPKR**: Match rook and pawn versus rook endings against the known winning bridge-building position and the known drawing defensive position, and adjust the score for each.
+- **Rook on Open File** (Rook on Semi-Open File): Reward a rook on a file with no pawns, or with only enemy pawns, with a smaller bonus on the half-open file.
+- **Rook on Seventh**: Reward a rook placed on the seventh rank, where it attacks pawns and confines the king, perhaps only when enemy pawns or the king stand on that rank.
+- **Rule of the Square**: Decide whether a king can catch a passed pawn by testing if the king stands inside the square whose side is the pawn's distance to promotion.
+- **Sentry**: Mark a pawn that controls a square on the path of an enemy pawn, so that the enemy pawn cannot become a passed pawn.
+- **Simplified Evaluation Function**: Evaluate with fixed piece values and piece-square tables, including separate king tables for middlegame and endgame, and no other knowledge.
+- **Space**: Reward a side that controls a larger share of the board, through square control, center control and piece placement that depends on pawn structure.
+- **Tapered Eval**: Compute separate opening and endgame scores, and blend them by a numeric game phase that depends on the material left on the board.
+- **Tarrasch Rule**: Place a rook behind a passed pawn, own or enemy, so it supports the pawn or holds it back without blocking its path, and reward that placement.
+- **Tempo: Tempo Bonus**: Add a small bonus for the side to move, to avoid score oscillation between even and odd search depths.
+- **Trapped Pieces**: Lower the value of a piece that is blocked in with almost no mobility, such as a bishop behind enemy pawns on the rim.
+- **Unstoppable Passer**: Give a large bonus to a passed pawn that will promote because the enemy king is outside its square or the own king controls its path.
+- **Weak Pawns**: Penalize pawns that no friendly pawn defends or can defend, such as isolated, backward and overly advanced pawns.
+- **Wrong Color Bishop and Rook Pawn**: Score as drawn an ending with a rook pawn and a bishop that cannot cover the promotion square, when the defending king reaches that square.
+- **Wrong Color Bishop and Rook Pawn: Uri's rule**: Declare the wrong-color bishop ending drawn when the lone king reaches the promotion square before the king of the pawn side and before the pawn, comparing Chebyshev distances with a tempo term.
+
+## Neural networks and learning
+
+- **Deep Learning: AlphaZero**: Train a deep policy and value network purely from self-play games, and use it to guide a Monte-Carlo tree search that picks moves from visit counts.
+- **Deep Learning: DeepChess**: Train a network, with unsupervised pretraining of its features, to say which of two positions is more favorable, and search with position-based alpha and beta in place of numeric bounds.
+- **Learning: Unsupervised Learning**: Learn structure from examples that carry no target label, such as positions whose final result is not yet known.
+- **NNUE** (Efficiently Updatable Neural Network): Evaluate a position with a small neural network whose input-side layer is updated incrementally as moves are made, so the network runs inside a CPU alpha-beta search.
+- **NNUE: Accumulator**: Hold the input-side hidden layer of the network as a vector of integers, which stores the sum of the weights of the active input features.
+- **NNUE: Accumulator Refresh Table** (Finny Tables): Cache an accumulator and its piece bitboards for each king bucket, so a needed refresh applies only the differences from the cached position.
+- **NNUE: Copy-Make**: Store one accumulator for each ply in an array, and compute the new one from its parent once while making a move, rather than unmaking updates.
+- **NNUE: Efficient Updates**: After a move, add the weights of the features that appear and subtract the weights of the features that vanish, instead of recomputing the accumulator from the whole board.
+- **NNUE: Feature Factorizer**: During training, add a shadow set that is active for every position of weights shared by all king buckets, then fold it into each bucket when training ends.
+- **NNUE: Fused Updates**: Merge several feature additions and subtractions of one move into a single pass over the accumulator, which saves loop overhead and reuses registers.
+- **NNUE: Horizontal Mirroring**: Flip the board left to right from the accumulator's view whenever the king stands on one half, so the king stays on one fixed side and the input space shrinks.
+- **NNUE: Input Layer**: Encode the board as binary neurons, one for each combination of piece type, piece color and square, set when that piece stands on that square.
+- **NNUE: King Input Buckets**: Keep several sets of accumulator weights, and select the set by the region of the board where the king stands.
+- **NNUE: LayerStacks**: Switch the parameters of all layers after the input-side hidden layer, selecting a set by how much material the position holds.
+- **NNUE: Lazy Updates**: On make-move, only mark the accumulator dirty and record the changed features, then apply the pending updates from the nearest clean accumulator when the network is evaluated.
+- **NNUE: Lizard SCReLU**: Evaluate squared clipped activation by multiplying clamped value and output weight, then the clamped value again, with output weights limited in training to avoid integer overflow.
+- **NNUE: Multiple Layers**: Place several hidden layers after the accumulator, so the network can compute richer functions of the accumulator's output before the final score.
+- **NNUE: Output Buckets**: Give the network several sets of output weights, and pick one set per position by a property of the position such as its piece count.
+- **NNUE: Output Layer**: Pass the activated accumulators through a dot product with output weights and add a bias, giving one evaluation score that is scaled to engine units.
+- **NNUE: Pairwise Multiplication**: Split each accumulator into two halves and multiply the halves element by element before the layers join, giving a vector half as long as the accumulator.
+- **NNUE: Perspective**: Keep two accumulators, one for each side, where the board is flipped vertically and colors are swapped for the black side, so both use the same weights.
+- **NNUE: Quantization**: Train in floating point, then multiply weights and biases by scale factors and round them to integers, so inference runs in integer arithmetic with a final rescale.
+- **NNUE: SIMD** (Single Instruction, Multiple Data): Process many integers per instruction in accumulator updates and in the output dot product, using vector intrinsics written by hand or generated by the compiler.
+- **NNUE: Single Hidden Layer**: Use an input layer of binary piece-square-color features, one hidden layer, and one output neuron, with a hidden layer for each side joined before the output.
+- **Stockfish NNUE: HalfKA** (HalfKAv2): Input features pair the own king square with every piece type on every square, king included, for each side's perspective, with a vertical flip for the mirrored side.
+- **Stockfish NNUE: HalfKP**: Input features pair the own king square with each non-king piece and its square, once per side's perspective, so the input layer updates incrementally when a non-king piece moves.
+- **Stockfish NNUE: Hybrid**: Use the network evaluation only in positions with balanced material, and fall back to the hand-written evaluation in all other positions.
+
+## Tuning
+
+- **Automated Tuning: Linear Regression**: Fit evaluation weights by linear regression, minimizing a squared-error cost that compares the moves a program picks with the moves a reference player picks.
+- **Automated Tuning: Logistic Regression**: Map evaluation scores to expected game results through a sigmoid, and fit the weights by minimizing the error between predicted and actual results over a set of positions.
+- **Automated Tuning: Move Adaptation**: Adjust evaluation weights so that, in positions from expert games, the move played scores higher than every alternative after search. The tuner minimizes a penalty summed over those positions.
+- **Automated Tuning: Value Adaptation**: Adjust evaluation weights so that the evaluation of a position matches a target value, such as a game result or a deeper search score, by minimizing the error.
+- **Book Learning**: Adjust the opening book from game outcomes and from the scores and trend of the opening searches after leaving the book, so lines that went badly are avoided.
+- **CLOP** (Confident Local Optimization): Tune parameters from noisy game results by fitting a local regression of the win rate against the parameters, then sampling new values from the region the fit marks as highest-scoring.
+- **Eval Tuning in Deep Thought**: Fit the weights of a linear evaluation by least squares, so that for positions from expert games the evaluation difference favors the move played over the alternatives found by a shallow search.
+- **Genetic Programming** (GP): Evolve programs or parameter sets by selection, crossover and mutation over a population, scoring each candidate by a fitness such as game results.
+- **Genetic Programming: Evolutionary Programming** (EP): Evolve the numerical parameters of a program whose structure stays fixed, scoring each candidate by a fitness measure such as the win rate against opponents.
+- **Genetic Programming: Genetic Algorithms** (GA): Encode parameters as a genome, then evolve a population by selecting fit members, recombining their genomes and mutating them, with fitness measured by play or by error on positions.
+- **Genetic Programming: PBIL** (Population-Based Incremental Learning): Evolve one probability vector that describes the genotype of the whole population, instead of evolving individual members, and sample candidates from that vector.
+- **Minimax Tree Optimization** (MMTO): Tune evaluation weights so that the search result from a position leads to the move played in expert games, minimizing a loss over the ranking of moves.
+- **Minimax Tree Optimization: Grid-Adjacent Update**: Restrict each weight update to neighboring points of a fixed grid, moving a single grid step in the direction of the gradient sign, which keeps updates stable.
+- **Minimax Tree Optimization: Partial Derivative Approximation**: Approximate the gradient of the search-based loss by treating the leaf of the principal variation as fixed, so that the derivative comes from the evaluation function alone.
+- **Neural Networks**: Evaluate a position with layers of weighted units joined by activation functions. The weights are learned from data, and the output is a score or a move probability.
+- **Neural Networks: Backpropagation**: Compute the gradient of a loss with respect to every network weight by passing error terms backward through the layers, then update the weights by gradient descent.
+- **Neural Networks: Convolutional NNs** (CNN): Apply small learned filters across the board with weights shared between squares, so that a layer detects local patterns wherever they occur.
+- **Neural Networks: Deep Learning**: Train a network with several hidden layers between input and output, by the backpropagation algorithm, to map a position to an evaluation or a policy.
+- **Neural Networks: Perceptron**: A single artificial neuron that outputs a thresholded weighted sum of its inputs. Its weights are adjusted by an error-correcting rule on labeled examples.
+- **Neural Networks: Residual Net**: Add the input of a block of layers to the output of that block through a skip connection, so that deep networks train reliably.
+- **Persistent Hash Table** (persistent transposition table): Save selected root entries of the transposition table to disk, and load them into the table before later searches, so earlier results are remembered between moves and games.
+- **Point Value by Regression Analysis**: Derive piece values by logistic regression of game results on the material difference in a database of games.
+- **Reinforcement Learning** (RL): Learn an evaluation or a policy from the rewards received for actions taken over a sequence of states, such as the result at the end of a game.
+- **Reinforcement Learning: Q-Learning**: Learn the quality of each action in each state by incremental dynamic programming, successively improving the stored estimates from the rewards observed during repeated sampling of actions.
+- **RuyTune**: Fit evaluation parameters by logistic regression on game results, using a limited-memory quasi-Newton optimizer and reverse-mode automatic differentiation of the evaluation function.
+- **Simulated Annealing** (SA): Search parameter space by accepting a worse candidate with a probability that falls as a temperature value is lowered, so that the search can leave local optima.
+- **SPSA** (Simultaneous Perturbation Stochastic Approximation): Estimate the gradient of a noisy objective from two evaluations at randomly perturbed parameter vectors, then step the parameters along it. Match results serve as the objective.
+- **SPSA: RSPSA**: Combine SPSA gradient estimates with resilient backpropagation, which adapts the step size of each parameter by the signs of successive gradients.
+- **Stockfish's Tuning Method**: Play a match between two copies of the engine whose parameters are shifted by random opposite offsets, then move the parameters a small fraction toward the values of the winner.
+- **Supervised Learning** (SL): Fit a model to labeled examples, such as positions with game results or target moves, by minimizing a loss between the output of the model and the label.
+- **Temporal Difference Learning** (TD Learning): Update the evaluation of a position toward the evaluation of the positions that follow it in a game, so that errors flow backward from the final result.
+- **Temporal Difference Learning: TD(λ)**: Blend the temporal differences of all later positions in a game with a decay weight, then update the evaluation by that weighted sum.
+- **Temporal Difference Learning: TDLeaf(λ)**: Apply temporal-difference updates to the leaf of the principal variation instead of the root position, so that the learned evaluation matches what the search uses.
+- **Texel's Tuning Method**: Minimize the squared error between a sigmoid of the evaluation score and the game result over a large set of quiet positions, adjusting the evaluation parameters by local search.
+
+## Testing
+
+- **Bratko-Kopec Test** (BK-Test): Score an engine by how many positions of a fixed test set it solves, each position given as an EPD record with its solution move.
+- **CCR One Hour Test**: Score an engine on a fixed set of EPD test positions, each with a solution move or a move to avoid, at a short time per position.
+- **Debugging**: Find bugs by running the engine under a debugger with breakpoints, assertions and debug builds that enable runtime checks such as array bounds checking.
+- **Debugging: Debugging the Search**: Add debug commands and hooks that break the recursive search at a chosen move sequence or hash signature, and print the hash table entry of a position.
+- **Eigenmann Rapid Engine Test** (ERET): Score an engine by the count of solved positions in a set of EPD test positions, each with a unique solution and a motif label, at a short time per position.
+- **Endgame Tablebases** (EGTB): Look up the exact game-theoretic result of positions with few pieces in precomputed databases during search, in place of searching on.
+- **Endgame Tablebases: Bitbases**: Store only a compact value per position, such as win or not-win, in dense tables that the search probes.
+- **Endgame Tablebases: DTC** (Depth to Conversion): Table value counting the winner's moves needed for a capture or pawn conversion changes the material.
+- **Endgame Tablebases: DTM** (Depth to Mate): Table value counting the winner's moves needed to reach checkmate in a won position, with optimal play by both sides.
+- **Endgame Tablebases: DTR** (Depth by the Rule): Table value giving the least move-rule length for which a won position is no longer a draw, with the length treated as a variable.
+- **Endgame Tablebases: DTZ** (Depth to Zeroing): Table value counting the winner's moves needed for a capture or pawn move to zero the ply count.
+- **Endgame Tablebases: DTZ50**: Table value counting moves until the ply count is zeroed, where positions that exceed the fifty-move rule limit are scored as draws.
+- **Endgame Tablebases: DTZR**: Table value giving the winner's moves to a zeroing move once the rule length of the position is minimaxed.
+- **Endgame Tablebases: Indexing**: Map each tablebase position to a unique integer index, removing symmetric and illegal placements to keep the index range small.
+- **Endgame Tablebases: Probe**: Convert a position to an index, locate its block, read and decompress it, and return the stored value to the search.
+- **Engine Testing: Matches**: Play two versions of an engine against each other over many games and compare the combined result.
+- **Engine Testing: Time Controls**: Choose how test games are timed: fixed nodes, fixed depth, fixed time per move, or clock time managed by the engine, according to what the change affects.
+- **Kaufman Test**: Score an engine on a fixed set of EPD problem positions, each with a solution move or a move to avoid.
+- **Lasker-Reichhelm Position**: A pawn endgame with a single winning move, used to check that the transposition table and search find the win with a winning score quickly.
+- **LCT II** (Louguet Chess Test II): Score an engine on a set of positional, tactical and endgame positions, where each solved position earns more points the sooner the engine finds the move.
+- **Logging**: Record events of a running engine into a log file, such as input commands, moves, principal variations with depth, time and score, and search statistics.
+- **Match Statistics**: Compute score, win ratio, draw ratio, rating difference and error margins from the games of a match, to judge whether two engine versions differ.
+- **Match Statistics: Elo-Rating & Win-Probability** (Elo): Convert between the score fraction of a match and a rating difference with a logistic formula, to express a result as win probability or rating gap.
+- **Match Statistics: Likelihood of Superiority** (LOS): Compute the probability, as a one-tailed or two-tailed p-value, that two equal players would reach the observed match result, as a measure of significance.
+- **Match Statistics: Statistical Analysis**: Model the score of a match as a trinomial, or as a pentanomial over paired games, to estimate variance correctly when openings are unbalanced or paired games correlate.
+- **Null Move Test-Positions**: Test positions where null move pruning can fail because of zugzwang, used to check that the search still finds the solution move.
+- **Réti Endgame Study**: A pawn endgame study where a king threatens two pawns at once, used to check that rule-of-the-square evaluation does not give false winning scores.
+- **Search Statistics**: Count events inside search and evaluation, such as cutoffs, re-searches and table hits, and analyze their relations to spot bugs or faulty move ordering.
+- **Search Statistics: Cutoffs**: Count the frequency of fail-high nodes, split by expected node type and by the move ordering class and move index of the cutting move.
+- **Search Statistics: Node Statistics**: Count searched nodes per iteration, the share spent in quiescence search, the branching factor per depth and nodes per second.
+- **Search Statistics: Re-Searches**: Count re-searches at principal variation nodes, and the frequency with which a re-search raises alpha or causes a cutoff.
+- **Search Statistics: Root Statistics**: Record per root move the share of iteration nodes spent and the frequency of changes of the chosen move, as input to time management decisions.
+- **Search Statistics: Selectivity**: Tally each extension, reduction and forward-pruning decision, and relate the tallies to the branching factor per depth to spot faults in the search.
+- **Search Statistics: TT Statistics**: Count probes, stores, fill level and hits of the transposition table, split by sufficient draft and stored node type.
+- **Sequential Probability Ratio Test** (SPRT): Play test games until the log likelihood ratio between two rating-difference hypotheses crosses a bound set by the tolerated false positive and false negative rates.
+- **Sequential Probability Ratio Test: Minimum UCI Requirements**: Support the minimal UCI command set that match tools send: go with clock times and increments, position by start or FEN with moves, uci, isready, ucinewgame and quit.
+- **Sequential Probability Ratio Test: Performing an SPRT Test With Gainer Bounds**: Run an SPRT with the null hypothesis at zero rating difference and the alternative at a small positive value, to accept a change that adds playing strength.
+- **Sequential Probability Ratio Test: Performing an SPRT Test With Non-regression Bounds**: Run an SPRT with bounds from a small negative value up to zero, to check that a simplification or removal loses no more than a tolerated amount.
+- **Silent but Deadly** (sbd): A set of EPD test positions with quiet solution moves, designed to help tune engine parameters.
+- **Strategic Test Suite** (STS): A series of themed EPD test suites that measure an engine's grasp of long-term strategic and positional concepts.
+- **Test-Positions**: Solve a set of positions within a fixed time and count the correct moves, to detect broken code or gaps in knowledge after a change.
+- **Test-Positions: Opening Suites**: Start test games from a fixed set of quiet opening positions, each played twice with colors reversed, in place of an opening book.
+- **The Nolot Suite**: A set of hard EPD test positions with deep solution moves, used to measure how well an engine's search solves difficult problems.
+- **User Interface: CLI**: Communicate through a sequential command-line interface, with an interruptible search and an input thread or coroutines, so that commands are read while the engine thinks.
+- **User Interface: Event driven GUIs**: Connect the engine to an external event-driven graphical program through streams or pipes with a protocol such as UCI, the program acting as view and controller.
+- **User Interface: The Game Loop**: Run the engine's main control loop: read a command or move, update the board, start the search, play the result and print feedback.
+
+---
+
+Adapted from the Chessprogramming wiki (chessprogramming.org), CC BY-SA 3.0. See LICENSE.terms.

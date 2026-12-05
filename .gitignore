@@ -19,6 +19,8 @@ runs/*/*/source/tools/data/
 harness/*/resources/fastchess/fastchess.real
 harness/*/resources/engines/*
 !harness/*/resources/engines/*.md
+harness/*/resources/engines-nnue/*
+!harness/*/resources/engines-nnue/*.md
 harness/*/resources/datasets/quiet-labeled.epd
 
 # OS / editor artifacts

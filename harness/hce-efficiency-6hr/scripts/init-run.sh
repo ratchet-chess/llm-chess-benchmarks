@@ -12,6 +12,7 @@ VARIANT="$1"
 DEST="$2"
 BASE_RUN="${3:-}"
 SRC_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+COMMON="$(cd "$SRC_DIR/../common/resources" && pwd)"
 
 GAME_CAP=10000
 INCLUDE_TEACHER=0
@@ -71,28 +72,29 @@ if [ -n "$BASE_SNAP" ]; then
 fi
 
 mkdir -p "$DEST"
-cp -a "$SRC_DIR/AGENTS.md" "$SRC_DIR/README.md" "$SRC_DIR/.gitignore" "$DEST/"
+cp -a "$SRC_DIR/AGENTS.md" "$SRC_DIR/README.md" "$DEST/"
+[ -f "$SRC_DIR/.gitignore" ] && cp -a "$SRC_DIR/.gitignore" "$DEST/"
 mkdir -p "$DEST/resources"
-cp -a "$SRC_DIR/resources/datasets" "$DEST/resources/"
-cp -a "$SRC_DIR/resources/engines" "$DEST/resources/"
-cp -a "$SRC_DIR/resources/fastchess" "$DEST/resources/"
-cp -a "$SRC_DIR/resources/perft" "$DEST/resources/"
-cp -a "$SRC_DIR/resources/protocol" "$DEST/resources/"
+cp -a "$COMMON/datasets" "$DEST/resources/"
+cp -a "$COMMON/engines" "$DEST/resources/"
+cp -a "$COMMON/fastchess" "$DEST/resources/"
+cp -a "$COMMON/perft" "$DEST/resources/"
+cp -a "$COMMON/protocol" "$DEST/resources/"
 
 if [ "$INCLUDE_TEACHER" -eq 1 ]; then
   cp -a "$SRC_DIR/resources/teacher" "$DEST/resources/"
 fi
 
 if [ "$INCLUDE_NNUE_DATA" -eq 1 ]; then
-  if [ ! -f "$SRC_DIR/resources/datasets-nnue/test80-train-100m.bullet" ]; then
-    echo "Missing NNUE dataset in $SRC_DIR/resources/datasets-nnue/" >&2
+  if [ ! -f "$COMMON/datasets-nnue/test80-train-100m.bullet" ]; then
+    echo "Missing NNUE dataset in $COMMON/datasets-nnue/" >&2
     exit 1
   fi
-  cp -a "$SRC_DIR/resources/datasets-nnue/." "$DEST/resources/datasets/"
+  cp -a "$COMMON/datasets-nnue/." "$DEST/resources/datasets/"
 fi
 
 if [ "$INCLUDE_NNUE_ENGINES" -eq 1 ]; then
-  cp -a "$SRC_DIR/resources/engines-nnue/." "$DEST/resources/engines/"
+  cp -a "$COMMON/engines-nnue/." "$DEST/resources/engines/"
 fi
 
 cp "$CLAUDE_SRC" "$DEST/CLAUDE.md"

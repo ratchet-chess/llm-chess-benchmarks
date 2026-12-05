@@ -56,7 +56,9 @@ All four targets share bit-exact identical `bench` node counts.
 
 ## Repository Layout
 
-- `harness/hce-efficiency-6hr/`: Reusable benchmark prompts (`CLAUDE-*.md`), metered `fastchess` wrapper, `init-run.sh`, `audit-run.py`, and dataset/ladder specs (no third-party binaries or datasets committed).
+- `harness/hce-efficiency-6hr/`: The staged HCE suite: prompts (`CLAUDE-*.md`) and `init-run.sh`.
+- `harness/nnue-6hr/`: The clean-start NNUE suite: prompt, `init-run.sh` and the term list.
+- `harness/common/`: What the suites share: the metered `fastchess` wrapper, the ladder and dataset specs, perft positions, the UCI specification and `audit-run.py` (no third-party binaries or datasets committed).
 - `runs/<model>/<stage>/`: Archived model runs with `run.json`, source, tools, logs, and unseen-anchor fits.
 - `scripts/build-release.sh`: Multi-target Linux/Windows builder and `bench` verifier.
 - `ATTRIBUTION.md`: Dataset licenses (Stockfish `master-binpacks` ODbL, Zurichess BSD-3-Clause) and AI authorship disclosure.

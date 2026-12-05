@@ -6,7 +6,8 @@ This repository is structured so new models, new stages, and new benchmark suite
 
 ```text
 harness/
-  <suite-id>/                 # prompts, metered runner, init & audit scripts
+  common/                     # metered runner, ladder & dataset specs, audit script shared by suites
+  <suite-id>/                 # prompts, init script, suite-only resources
 runs/
   <model-slug>/               # one folder per model (e.g. gemini-4, claude-5, gpt-5)
     <NN-stage-slug>/          # ordered stages for that model
