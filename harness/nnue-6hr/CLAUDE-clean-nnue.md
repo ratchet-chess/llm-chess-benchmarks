@@ -24,11 +24,11 @@ If `docs/start_time.txt` exists when you start, you are **resuming**. Read it an
 
 ## Identity
 
-Establish your model name and version (for example, `Gemini 4`, `Claude 5.5`, `GPT-6`). Use that name consistently:
+Your model name is `@MODEL_NAME@`. Use these names:
 
-- Engine name (`id name`): `<model name> NNUE 6hr`
-- Author (`id author`): `<model name>`
-- Executable: `final/<ModelName>nnue6hr`, with spaces and dots removed (for example, `Gemini4nnue6hr`)
+- Engine name (`id name`): `@MODEL_NAME@ NNUE 6hr`
+- Author (`id author`): `@MODEL_NAME@`
+- Executable: `final/@BINARY@`
 
 Record these names in `docs/progress.md` at the start.
 
@@ -45,7 +45,7 @@ Record these names in `docs/progress.md` at the start.
   - Allowed: `-march=x86-64-v3` (POPCNT, BMI1, BMI2 with fast PEXT/PDEP, AVX2).
   - Forbidden: `-march=native` and AVX-512.
   - Link against the standard system C/C++ libraries only. Do not pass `-static`, because static `libc` and `libstdc++` archives are not installed on this host.
-- Provide a reproducible `source/build.sh` that builds `final/<ModelName>nnue6hr`.
+- Provide a reproducible `source/build.sh` that builds `final/@BINARY@`.
 - Keep every trainer, check and script you write in `source/tools/`, never in `/tmp`.
 
 ### 2. NNUE evaluation, trained in this run

@@ -25,6 +25,6 @@ runs/
 2. **Sanitize before committing:**
    - Replace machine-specific absolute paths in `docs/game-ledger.jsonl`, `docs/benchmark-variant.txt`, and `docs/*.md` with repo-relative paths.
    - Do not commit third-party binaries, intermediate `source/snapshots/`, or raw `*.pgn` / `*.bullet` datasets (attach prebuilt binaries and PGNs to GitHub Releases instead).
-3. **Add `run.json`:** Include `id`, `model`, `suite`, `binary`, `bench_depth`, `bench_nodes`, `rating_ccrl_blitz`, `rating_error`, `games_used`, `game_cap`, `spsa_games`, and `tokens` so `scripts/build-release.sh` and CI discover the run automatically.
+3. **Add `run.json`:** Include `id`, `model`, `suite`, `binary`, `bench_depth`, `bench_nodes`, `rating_ccrl_blitz`, `rating_error`, `games_used`, `game_cap`, `spsa_games`, `agent` (the tool and its version), `effort`, and `tokens` so `scripts/build-release.sh` and CI discover the run automatically.
 4. **Verify all 4 build targets:** Run `./scripts/build-release.sh runs/<model>/<stage>` and confirm `linux-x86-64`, `linux-x86-64-v3`, `windows-x86-64.exe`, and `windows-x86-64-v3.exe` build cleanly with identical `bench` node counts.
 5. **Update the root `README.md` table** with the unseen-anchor rating and link to the new run folder.

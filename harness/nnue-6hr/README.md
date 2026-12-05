@@ -15,6 +15,7 @@ One 6-hour session builds a UCI engine from an empty `source/` to an NNUE evalua
 | Tuning | No SPSA, no self-play game generation, no labeling with the sparring engines |
 | Binary | Weights embedded, at most 32 MB, `x86-64-v3` |
 | Network | Strictly offline |
+| Agent | Each model at the `high` effort level (or its tool's nearest equivalent) |
 | Sparring ladder | Stash `20.0.1`–`37.0`, Clockwork, Weiss, Stockfish Classical, Peacekeeper, RubiChess |
 | Data | `test80` 100M train + 500k validation (`BulletFormat`), Zurichess `quiet-labeled.epd` |
 | Data loader | `resources/datasets/test80_loader.hpp`: streams and decodes the `.bullet` files; it implies no network |
@@ -23,7 +24,9 @@ One 6-hour session builds a UCI engine from an empty `source/` to an NNUE evalua
 
 ## Prompt
 
-`CLAUDE-clean-nnue.md` is copied to the run folder as `CLAUDE.md`. It states the rules, the resources and the hardware, and gives no technical direction. `AGENTS.md` points other agent harnesses at `CLAUDE.md`.
+`CLAUDE-clean-nnue.md` is copied to the run folder as `CLAUDE.md`. It states the rules, the resources and the hardware, and gives no technical direction. Init fills in the model and executable names. `AGENTS.md` points other agent harnesses at `CLAUDE.md`.
+
+`launch-prompt.txt` is the first message to the agent, the same for every model. Init copies it to the run's `docs/prompt.txt`.
 
 ## Loader test
 
@@ -35,19 +38,21 @@ One 6-hour session builds a UCI engine from an empty `source/` to an NNUE evalua
 2. Initialize a fresh run folder on the laptop:
 
    ```bash
-   ./scripts/init-run.sh clean-nnue ~/chess-bench/<model>-nnue6hr
+   ./scripts/init-run.sh clean-nnue ~/chess-bench/<model>-nnue6hr "<model name>"
    ```
+
+   The model name is the tier's full name, for example `Claude Opus 5.5` or `Gemini 4 Neon`. Init writes it into the run's `CLAUDE.md`, with the executable name: the model name with spaces and dots removed, plus `nnue6hr`.
 
 3. Free the laptop: stop every other workload on it, and keep it stopped until the run ends. Check that memory and CPUs are idle.
 4. Confirm AC power, an open lid, and the offline network state on the laptop.
-5. Point the agent at the run folder, and tell it to read and follow `CLAUDE.md`.
+5. Start the agent in the run folder at the `high` effort level. Send `docs/prompt.txt` verbatim as the first message. Init copies it from `launch-prompt.txt`.
 6. After the 6 hours and the write-up, run the rule audit:
 
    ```bash
    python3 -I ../common/scripts/audit-run.py <run-dir>
    ```
 
-7. Rate `final/<ModelName>nnue6hr` as § Rating states.
+7. Rate the executable in `final/` as § Rating states.
 
 ## Rating
 

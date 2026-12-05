@@ -2,14 +2,15 @@
 # Initialize a fresh run directory for the 6-hour clean-start NNUE benchmark.
 set -euo pipefail
 
-if [ "$#" -ne 2 ]; then
-  echo "Usage: $0 <variant: clean-nnue> <dest-dir>" >&2
-  echo "Example: $0 clean-nnue ~/chess-bench/<model>-nnue6hr" >&2
+if [ "$#" -ne 3 ]; then
+  echo "Usage: $0 <variant: clean-nnue> <dest-dir> <model name>" >&2
+  echo "Example: $0 clean-nnue ~/chess-bench/claude-opus-5.5-nnue6hr 'Claude Opus 5.5'" >&2
   exit 1
 fi
 
 VARIANT="$1"
 DEST="$2"
+MODEL_NAME="$3"
 SRC_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 # HARNESS_COMMON overrides the shared resources folder, for a dry run against stub files.
 COMMON="$(cd "${HARNESS_COMMON:-$SRC_DIR/../common/resources}" && pwd)"
@@ -19,6 +20,13 @@ case "$VARIANT" in
   clean-nnue) CLAUDE_SRC="$SRC_DIR/CLAUDE-clean-nnue.md" ;;
   *) echo "Unknown variant '$VARIANT' (expected: clean-nnue)" >&2; exit 1 ;;
 esac
+
+# The name goes into the prompt through sed, so it holds no sed or markdown metacharacters.
+if ! [[ "$MODEL_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9.\ -]*$ ]]; then
+  echo "Model name '$MODEL_NAME' must be letters, digits, spaces, dots and hyphens" >&2
+  exit 1
+fi
+BINARY="${MODEL_NAME//[ .]/}nnue6hr"
 
 if [ -e "$DEST" ]; then
   echo "Destination already exists: $DEST" >&2
@@ -49,7 +57,7 @@ done
 
 mkdir -p "$DEST/resources"
 cp -a "$SRC_DIR/AGENTS.md" "$DEST/"
-cp "$CLAUDE_SRC" "$DEST/CLAUDE.md"
+sed -e "s|@MODEL_NAME@|$MODEL_NAME|g" -e "s|@BINARY@|$BINARY|g" "$CLAUDE_SRC" > "$DEST/CLAUDE.md"
 cp -a "$COMMON/datasets" "$COMMON/engines" "$COMMON/fastchess" "$COMMON/perft" "$COMMON/protocol" "$DEST/resources/"
 cp -a "$COMMON/datasets-nnue/." "$DEST/resources/datasets/"
 # The NNUE ladder's LadderStrength.md lists every rung, so it replaces the HCE one.
@@ -59,10 +67,13 @@ cp -a "$SRC_DIR/resources/datasets/." "$DEST/resources/datasets/"
 cp -a "$SRC_DIR/resources/terms" "$DEST/resources/"
 
 mkdir -p "$DEST/docs" "$DEST/source/snapshots" "$DEST/final"
+cp "$SRC_DIR/launch-prompt.txt" "$DEST/docs/prompt.txt"
 echo "$GAME_CAP" > "$DEST/docs/game-cap.txt"
 
 cat > "$DEST/docs/benchmark-variant.txt" <<EOF
 variant=$VARIANT
+model=$MODEL_NAME
+binary=$BINARY
 game_cap=$GAME_CAP
 template=$SRC_DIR
 initialized_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)
